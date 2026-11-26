@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- generato da tools/i18n.py -->
+<resources>
+    <string name="app_name" formatted="false">MG4 Browser</string>
+    <string name="address_hint" formatted="false">Search or type an address</string>
+    <string name="setup_title" formatted="false">Update the web engine</string>
+    <string name="setup_body" formatted="true">The engine that shows web pages in the car is version %1$s, from 2018: many websites no longer work with it. MG4 Browser installs version %2$s, the newest one that runs on this car. The download is about 240 MB and happens only once; with the car parked and a good connection it takes a few minutes.</string>
+    <string name="setup_go" formatted="false">Update now</string>
+    <string name="setup_later" formatted="false">Later</string>
+    <string name="setup_connecting" formatted="false">Connecting…</string>
+    <string name="setup_progress" formatted="true">Downloading: %1$d of %2$d MB</string>
+    <string name="setup_installing" formatted="false">Installing… (this may take a minute)</string>
+    <string name="setup_done" formatted="false">Done. The browser is restarting. From the next time the car is switched on, the new engine will also use less memory.</string>
+    <string name="retry" formatted="false">Try again</string>
+    <string name="err_offline" formatted="false">No connection or connection lost. Try again: the download resumes where it stopped.</string>
+    <string name="err_not_car" formatted="false">This device is not recognised as an MG4 car.</string>
+    <string name="err_not_found" formatted="false">The update is not available on the server yet. Try again later.</string>
+    <string name="err_space" formatted="false">Not enough space: about 700 MB must be free in the car\'s storage.</string>
+    <string name="err_generic" formatted="true">Update failed (%1$s).</string>
+    <string name="bookmarks" formatted="false">Bookmarks</string>
+    <string name="bookmark_added" formatted="false">Added to bookmarks</string>
+    <string name="bookmark_removed" formatted="false">Removed from bookmarks</string>
+    <string name="no_bookmarks" formatted="false">No bookmarks. Tap the star in the bar to add the open page.</string>
+    <string name="remove_bookmark_q" formatted="false">Remove from bookmarks?</string>
+    <string name="remove" formatted="false">Delete</string>
+    <string name="cancel" formatted="false">Cancel</string>
+    <string name="recent" formatted="false">Recently visited</string>
+    <string name="history" formatted="false">History</string>
+    <string name="no_history" formatted="false">History is empty.</string>
+    <string name="clear_history" formatted="false">Clear history</string>
+    <string name="menu" formatted="false">Menu</string>
+    <string name="new_tab" formatted="false">New tab</string>
+    <string name="tabs_title" formatted="true">Open tabs: %1$d</string>
+    <string name="home_page" formatted="false">Home page</string>
+    <string name="desktop_site" formatted="false">Desktop site</string>
+    <string name="desktop_site_sub" formatted="false">This tab asks websites for the computer version</string>
+    <string name="desktop_default" formatted="false">Desktop site for new tabs</string>
+    <string name="desktop_default_sub" formatted="false">Handy on the car\'s wide screen</string>
+    <string name="settings" formatted="false">Settings</string>
+    <string name="search_engine" formatted="false">Search engine</string>
+    <string name="adblock" formatted="false">Ad blocking</string>
+    <string name="adblock_sub" formatted="false">Less data, less memory, faster pages</string>
+    <string name="drive_pause" formatted="false">Pause videos while driving</string>
+    <string name="drive_pause_sub" formatted="false">Above 8 km/h videos stop and cannot go full screen</string>
+    <string name="drive_paused" formatted="false">Video paused while driving</string>
+    <string name="dark_pages" formatted="false">Dark pages at night</string>
+    <string name="dark_pages_sub" formatted="false">With the night theme, bright websites are darkened to avoid glare</string>
+    <string name="text_size" formatted="false">Text size</string>
+    <string name="theme" formatted="false">Theme</string>
+    <string name="theme_auto" formatted="false">Automatic (like the launcher)</string>
+    <string name="theme_day" formatted="false">Day</string>
+    <string name="theme_night" formatted="false">Night</string>
+    <string name="language" formatted="false">Language</string>
+    <string name="lang_auto" formatted="false">Automatic (car language)</string>
+    <string name="engine" formatted="false">Web engine</string>
+    <string name="engine_old" formatted="false">old, tap to update</string>
+    <string name="engine_ok" formatted="false">The web engine is already up to date.</string>
+    <string name="clear_data" formatted="false">Clear browsing data</string>
+    <string name="clear_data_sub" formatted="false">Cookies, site logins, cache and history</string>
+    <string name="clear_data_q" formatted="false">Delete cookies, site logins, cache and history? Bookmarks are kept.</string>
+    <string name="cleared" formatted="false">Data cleared</string>
+    <string name="about_sub" formatted="false">Browser for the MG4 infotainment</string>
+    <string name="allow" formatted="false">Allow</string>
+    <string name="deny" formatted="false">Don\'t allow</string>
+    <string name="perm_location" formatted="true">%1$s wants to know the car\'s location.</string>
+    <string name="perm_mic" formatted="true">%1$s wants to use the microphone.</string>
+    <string name="downloading" formatted="true">Downloading %1$s</string>
+    <string name="not_available" formatted="false">Not available in the car</string>
+    <string name="speak_now" formatted="false">Speak now…</string>
+    <string name="listening_done" formatted="false">One moment…</string>
+    <string name="voice_nothing" formatted="false">Didn\'t catch that, try again</string>
+    <string name="voice_error" formatted="false">Voice recognition failed</string>
+    <string name="voice_unavailable" formatted="false">No voice recognition is available in the car</string>
+    <string name="log_auto" formatted="false">Send anonymous logs to fix problems</string>
+    <string name="log_auto_sub" formatted="false">Technical data only, after an error: never addresses, searches or text</string>
+    <string name="log_send" formatted="false">Send log</string>
+    <string name="log_send_sub" formatted="false">Send the diagnostics to the developer now</string>
+    <string name="log_sending" formatted="false">Sending the log…</string>
+    <string name="log_sent" formatted="false">Log sent</string>
+    <string name="log_queued" formatted="false">Log not sent now: it will go as soon as there is a connection</string>
+    <string name="log_not_configured" formatted="false">This version cannot send logs</string>
+    <string name="log_failed" formatted="false">Log not sent</string>
+    <string name="render_gone" formatted="false">The page closed because of an error: reloading it</string>
+    <string name="render_gone_stop" formatted="false">The page keeps closing: back to the home page</string>
+</resources>

@@ -1,0 +1,1762 @@
+package com.mg4.browser;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.AlertDialog;
+import android.app.DownloadManager;
+import android.app.PendingIntent;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Message;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.util.Patterns;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.webkit.CookieManager;
+import android.webkit.GeolocationPermissions;
+import android.webkit.PermissionRequest;
+import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebStorage;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.net.URLEncoder;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * MG4 Browser: schede, preferiti, cronologia, pagina iniziale a riquadri, video a schermo intero, sito desktop,
+ * blocco pubblicita', ricerca a voce. Pensato per lo schermo 1920x720 dell'auto: pulsanti grandi, schermo intero,
+ * palette MG4 giorno/notte, 8 lingue. Al primo avvio aggiorna il motore web (WebView 66 -> 138).
+ */
+public class BrowserActivity extends Activity {
+    private static final int IMMERSIVE = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+    private static final int MAX_TABS = 8, MAX_LIVE = 3;
+    private static final int REQ_VOICE = 11, REQ_FILE = 12, REQ_PERM = 13;
+    private static final String[] PERMS = {Manifest.permission.RECORD_AUDIO, Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.WRITE_EXTERNAL_STORAGE};
+    private static final String[][] ENGINES = {
+            {"Google", "https://www.google.com/search?q="},
+            {"DuckDuckGo", "https://duckduckgo.com/?q="},
+            {"Bing", "https://www.bing.com/search?q="},
+            {"Ecosia", "https://www.ecosia.org/search?q="},
+    };
+    private static final int[] TEXT_ZOOM = {100, 115, 130, 150};
+
+    /** Una scheda: la WebView c'e' solo per le ultime usate, le altre ricordano solo l'indirizzo (meno RAM). */
+    private static final class Tab {
+        WebView web;
+        String url = "", title = "";
+        boolean desktop, loading;
+        /** Indirizzo a cui il browser ha aggiunto https:// da solo: se il sito non lo regge si riprova in http. */
+        String autoHttps;
+        /** La pagina principale non si e' caricata: non va in cronologia. */
+        boolean failed;
+        /** Ultima volta che il rendering di questa scheda e' morto (per non ricaricare a ripetizione). */
+        long renderGoneAt;
+        int progress;
+        Tab parent;
+        long used;
+        int blocked;
+    }
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService net = Executors.newSingleThreadExecutor();
+    private final List<Tab> tabs = new ArrayList<>();
+    private Tab tab;
+    private long lastRenderGone;
+
+    private SharedPreferences prefs;
+    private Theme t;
+    private Data data;
+    private DriveGuard drive;
+    private boolean webReady;
+
+    private FrameLayout root, content, fullscreen, sheet;
+    private LinearLayout column;
+    private boolean keyboardWatch;
+    private LinearLayout bar, sheetBody, suggestBox;
+    private EditText address;
+    private ImageView siteIcon, star, reload, back, forward;
+    private TextView tabCount, banner;
+    private ProgressBar progress;
+    private ScrollView home;
+    private View customView;
+    private WebChromeClient.CustomViewCallback customCallback;
+    private ValueCallback<Uri[]> fileCallback;
+    private SpeechRecognizer recognizer;
+    private Runnable afterPermission;
+
+    // ---------------------------------------------------------------- ciclo di vita
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        prefs = getSharedPreferences("browser", MODE_PRIVATE);
+        Ui.density = getResources().getDisplayMetrics().density;
+        L.init(this, prefs.getString("lang", L.AUTO));
+        Diag.init(this);
+        Diag.installCrashHandler(this);
+        grantOwnPermissions();
+        startupLog();
+        data = new Data(this);
+        drive = new DriveGuard(this, this::onMoving);
+        t = Theme.resolve(this, prefs);
+
+        boolean ask = WebViewUpdate.needed(this)
+                && (prefs.getBoolean("setup_now", false) || !prefs.getBoolean("setup_later", false));
+        prefs.edit().remove("setup_now").apply();
+        if (ask) showSetup();
+        else startBrowser(getIntent());
+    }
+
+    /** Righe di avvio e invii in sospeso (crash della volta prima, coda dei log). Niente dati di navigazione. */
+    private void startupLog() {
+        PackageInfo wv = WebViewUpdate.current(this);
+        String wvTxt = wv == null ? "non trovata" : wv.packageName + " " + wv.versionName;
+        Diag.line("browser.avvio", BuildInfo.VERSION + " · " + Firmware.logModel(this) + " · webview " + wvTxt
+                + " · blocco pubblicità " + AdBlock.size() + " domini");
+        if (prefs.getBoolean("webview_just_installed", false)) {
+            Diag.line("webview.dopo", "attiva " + wvTxt
+                    + (wv != null && WebViewUpdate.code(wv) >= WebViewUpdate.TARGET_CODE ? " · ok" : " · NON aggiornata"));
+            prefs.edit().remove("webview_just_installed").apply();
+        }
+        if (prefs.getBoolean("crash_pending", false)) {
+            prefs.edit().remove("crash_pending").apply();
+            LogSend.auto(this, LogSend.CRASH);
+        } else {
+            LogSend.flushLater(this);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (!webReady) return;
+        String u = urlFrom(i);
+        if (u != null) newTab(u, null);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        goFullscreen();
+        if (!webReady) return;
+        Theme now = Theme.resolve(this, prefs);
+        if (now.day != t.day && customView == null) {
+            t = now;
+            build();
+            for (Tab x : tabs) applyDark(x);
+        }
+        if (prefs.getBoolean("drive_pause", true)) drive.start();
+        if (tab != null && tab.web != null) tab.web.onResume();
+        main.removeCallbacks(themeCheck);
+        main.postDelayed(themeCheck, 60_000);
+    }
+
+    /** Il launcher cambia giorno/notte da solo: si ricontrolla ogni minuto mentre il browser e' aperto. */
+    private final Runnable themeCheck = new Runnable() {
+        @Override
+        public void run() {
+            if (!webReady || isFinishing()) return;
+            Theme now = Theme.resolve(BrowserActivity.this, prefs);
+            if (now.day != t.day && customView == null && sheet.getVisibility() != View.VISIBLE && !address.hasFocus()) {
+                t = now;
+                build();
+                for (Tab x : tabs) applyDark(x);
+            }
+            main.postDelayed(this, 60_000);
+        }
+    };
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        main.removeCallbacks(themeCheck);
+        drive.stop();
+        if (tab != null && tab.web != null) tab.web.onPause();
+        if (webReady) CookieManager.getInstance().flush();
+        saveTabs();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (recognizer != null) recognizer.destroy();
+        for (Tab x : tabs) if (x.web != null) x.web.destroy();
+        net.shutdownNow();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) goFullscreen();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        String before = L.s(R.string.address_hint);
+        L.init(this, prefs.getString("lang", L.AUTO));
+        if (!webReady) return;
+        boolean langChanged = !before.equals(L.s(R.string.address_hint));
+        Theme now = Theme.resolve(this, prefs);
+        if (now.day == t.day && !langChanged) return;
+        if (customView != null || sheet.getVisibility() == View.VISIBLE || address.hasFocus()) return;   // ci pensa themeCheck
+        t = now;
+        build();
+        for (Tab x : tabs) applyDark(x);
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level == TRIM_MEMORY_UI_HIDDEN) return;   // succede a ogni uscita dall'app: non e' un problema
+        int live = 0;
+        for (Tab x : tabs) if (x.web != null) live++;
+        Diag.line("browser.memoria", "livello " + level + " · RAM libera " + freeRamMb() + " MB · schede vive " + live);
+        if (level >= TRIM_MEMORY_RUNNING_LOW) for (Tab x : tabs) if (x != tab) sleep(x);
+    }
+
+    private long freeRamMb() {
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            return mi.availMem / 1048576;
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (!webReady) {
+            if (WebViewUpdate.running()) moveTaskToBack(true);   // il download continua, non si chiude
+            else super.onBackPressed();
+            return;
+        }
+        if (customView != null) {
+            exitFullscreen();
+        } else if (sheet.getVisibility() == View.VISIBLE) {
+            closeSheet();
+        } else if (address.hasFocus()) {
+            unfocus();
+        } else if (tab.web != null && home.getVisibility() != View.VISIBLE && tab.web.canGoBack()) {
+            tab.web.goBack();
+        } else if (tab.parent != null && tabs.contains(tab.parent)) {
+            Tab p = tab.parent, popup = tab;
+            select(p);
+            closeTab(popup);
+        } else if (home.getVisibility() != View.VISIBLE) {
+            showHome();
+        } else {
+            moveTaskToBack(true);
+        }
+    }
+
+    private void goFullscreen() {
+        View d = getWindow().getDecorView();
+        if (d.getSystemUiVisibility() != IMMERSIVE) d.setSystemUiVisibility(IMMERSIVE);
+    }
+
+    /** Microfono, posizione e download: con la firma di piattaforma l'app se li da' da se', come MG4 Clima. */
+    private void grantOwnPermissions() {
+        PackageManager pm = getPackageManager();
+        for (String p : PERMS) {
+            if (checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) continue;
+            try {
+                pm.getClass().getMethod("grantRuntimePermission", String.class, String.class, android.os.UserHandle.class)
+                        .invoke(pm, getPackageName(), p, android.os.Process.myUserHandle());
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private boolean has(String perm) {
+        return checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void withPermission(String perm, Runnable r) {
+        if (has(perm)) {
+            r.run();
+            return;
+        }
+        afterPermission = r;
+        requestPermissions(new String[]{perm}, REQ_PERM);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] p, int[] res) {
+        if (code == REQ_PERM && res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED && afterPermission != null) {
+            afterPermission.run();
+        }
+        afterPermission = null;
+    }
+
+    // ---------------------------------------------------------------- aggiornamento del motore web
+
+    /** Schermata del primo avvio: va mostrata prima di creare qualunque WebView (il motore vecchio non si carica). */
+    private void showSetup() {
+        PackageInfo cur = WebViewUpdate.current(this);
+        String curName = cur == null ? "?" : cur.versionName;
+
+        FrameLayout r = new FrameLayout(this);
+        r.setBackgroundColor(t.bg);
+        LinearLayout card = Ui.column(this);
+        card.setBackground(Ui.round(t.panel, 28));
+        card.setPadding(Ui.dp(48), Ui.dp(40), Ui.dp(48), Ui.dp(40));
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(Ui.dp(820), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        r.addView(card, clp);
+
+        ImageView ic = Ui.icon(this, R.drawable.ic_globe, t.text, 56);
+        card.addView(ic);
+        TextView title = Ui.text(this, L.s(R.string.setup_title), 28, t.text, true);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, Ui.dp(18), 0, Ui.dp(14));
+        card.addView(title);
+        TextView body = Ui.text(this, L.f(R.string.setup_body, curName, WebViewUpdate.TARGET_NAME), 19, t.sub, false);
+        body.setGravity(Gravity.CENTER);
+        body.setLineSpacing(0, 1.25f);
+        card.addView(body);
+
+        final ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(1000);
+        bar.setProgressTintList(ColorStateList.valueOf(t.text));
+        bar.setProgressBackgroundTintList(ColorStateList.valueOf(t.track));
+        bar.setVisibility(View.GONE);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(10));
+        blp.topMargin = Ui.dp(30);
+        card.addView(bar, blp);
+        final TextView status = Ui.text(this, "", 17, t.sub, false);
+        status.setGravity(Gravity.CENTER);
+        status.setPadding(0, Ui.dp(12), 0, 0);
+        card.addView(status);
+
+        LinearLayout buttons = Ui.row(this);
+        buttons.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams btlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        btlp.topMargin = Ui.dp(30);
+        card.addView(buttons, btlp);
+        final TextView later = button(L.s(R.string.setup_later), false);
+        final TextView go = button(L.s(R.string.setup_go), true);
+        buttons.addView(later);
+        View gap = new View(this);
+        buttons.addView(gap, new LinearLayout.LayoutParams(Ui.dp(20), 1));
+        buttons.addView(go);
+
+        later.setOnClickListener(v -> {
+            Diag.line("webview.aggiorna", "rimandato dall'utente (Più tardi)");
+            prefs.edit().putBoolean("setup_later", true).apply();
+            startBrowser(getIntent());
+        });
+        go.setOnClickListener(v -> {
+            go.setEnabled(false);
+            go.setAlpha(0.5f);
+            later.setVisibility(View.GONE);
+            bar.setVisibility(View.VISIBLE);
+            status.setText(L.s(R.string.setup_connecting));
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            net.execute(() -> {
+                String err = null;
+                if (!WebViewUpdate.start()) {
+                    main.post(() -> status.setText(L.s(R.string.setup_connecting)));
+                    return;   // un download e' gia' in corso (app riaperta): continua quello
+                }
+                try {
+                    WebViewUpdate.run(this, (done, total) -> main.post(() -> {
+                        bar.setProgress((int) (done * 1000 / Math.max(1, total)));
+                        status.setText(done >= total ? L.s(R.string.setup_installing)
+                                : L.f(R.string.setup_progress, done / 1048576, total / 1048576));
+                    }));
+                } catch (WebViewUpdate.Fail f) {
+                    err = f.code == 0 ? L.s(R.string.err_offline)
+                            : f.code == 403 ? L.s(R.string.err_not_car)
+                            : f.code == 404 ? L.s(R.string.err_not_found)
+                            : f.code == 507 ? L.s(R.string.err_space)
+                            : L.f(R.string.err_generic, String.valueOf(f.code));   // i dettagli tecnici solo nel log
+                } catch (Exception e) {
+                    Diag.line("webview.aggiorna", "errore inatteso " + e.getClass().getSimpleName());
+                    err = L.f(R.string.err_generic, e.getClass().getSimpleName());
+                } finally {
+                    WebViewUpdate.end();
+                }
+                final String fe = err;
+                if (fe != null) {
+                    Diag.line("webview.aggiorna", "NON riuscito");
+                    LogSend.auto(this, LogSend.WEBVIEW);
+                }
+                main.post(() -> {
+                    getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    if (fe == null) {
+                        status.setText(L.s(R.string.setup_done));
+                        bar.setProgress(1000);
+                        prefs.edit().remove("setup_later").apply();
+                        main.postDelayed(this::restart, 1500);
+                    } else {
+                        status.setText(fe);
+                        go.setText(L.s(R.string.retry));
+                        go.setEnabled(true);
+                        go.setAlpha(1f);
+                        later.setVisibility(View.VISIBLE);
+                    }
+                });
+            });
+        });
+        setContentView(r);
+    }
+
+    /** Riavvia l'app: dopo il cambio di motore web la WebView va caricata da zero. */
+    private void restart() {
+        Intent i = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        PendingIntent pi = PendingIntent.getActivity(this, 1, i, PendingIntent.FLAG_CANCEL_CURRENT);
+        ((AlarmManager) getSystemService(ALARM_SERVICE)).set(AlarmManager.RTC, System.currentTimeMillis() + 500, pi);
+        finishAffinity();
+        android.os.Process.killProcess(android.os.Process.myPid());
+    }
+
+    /** Da Impostazioni: salva le schede e riparte dalla schermata di aggiornamento, prima di caricare il motore. */
+    private void updateEngineNow() {
+        saveTabs();
+        prefs.edit().putBoolean("setup_now", true).commit();
+        restart();
+    }
+
+    // ---------------------------------------------------------------- avvio del browser
+
+    private void startBrowser(Intent i) {
+        webReady = true;
+        build();
+        int[] cur = {0};
+        for (String u : data.loadTabs(cur)) {
+            Tab x = new Tab();
+            x.url = u;
+            tabs.add(x);
+        }
+        String start = urlFrom(i);
+        if (start != null) newTab(start, null);
+        else if (tabs.isEmpty()) newTab(null, null);
+        else select(tabs.get(Math.max(0, Math.min(cur[0], tabs.size() - 1))));
+        if (prefs.getBoolean("drive_pause", true)) drive.start();
+        main.removeCallbacks(themeCheck);
+        main.postDelayed(themeCheck, 60_000);
+    }
+
+    private String urlFrom(Intent i) {
+        if (i == null) return null;
+        if (Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null) return i.getData().toString();
+        if (Intent.ACTION_WEB_SEARCH.equals(i.getAction())) {
+            String q = i.getStringExtra("query");
+            if (q != null) return toUrl(q);
+        }
+        return null;
+    }
+
+    // ---------------------------------------------------------------- interfaccia
+
+    private void build() {
+        Window w = getWindow();
+        w.setStatusBarColor(0);
+        w.setNavigationBarColor(0);
+        w.getDecorView().setOnSystemUiVisibilityChangeListener(vis -> {
+            if ((vis & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0) main.postDelayed(this::goFullscreen, 2500);
+        });
+        goFullscreen();
+        if (content != null) {   // ricostruzione (tema o lingua): le WebView restano, si spostano nel nuovo contenitore
+            for (Tab x : tabs) if (x.web != null && x.web.getParent() != null) ((ViewGroup) x.web.getParent()).removeView(x.web);
+            if (customView != null) exitFullscreen();
+        }
+
+        root = new FrameLayout(this);
+        root.setBackgroundColor(t.bg);
+        // senza questo Android ridarebbe il fuoco alla barra dell'indirizzo (primo campo della finestra)
+        root.setFocusable(true);
+        root.setFocusableInTouchMode(true);
+        LinearLayout col = Ui.column(this);
+        root.addView(col, new FrameLayout.LayoutParams(-1, -1));
+
+        // barra in alto
+        bar = Ui.row(this);
+        bar.setBackgroundColor(t.panel);
+        bar.setPadding(Ui.dp(12), 0, Ui.dp(12), 0);
+        col.addView(bar, new LinearLayout.LayoutParams(-1, Ui.dp(84)));
+        back = Ui.iconButton(this, R.drawable.ic_back, t, v -> {
+            if (home.getVisibility() == View.VISIBLE && tab.web != null && !TextUtils.isEmpty(tab.url)) showWeb();
+            else if (tab.web != null && tab.web.canGoBack()) tab.web.goBack();
+            else onBackPressed();
+        });
+        forward = Ui.iconButton(this, R.drawable.ic_forward, t, v -> {
+            if (tab.web != null && tab.web.canGoForward()) tab.web.goForward();
+        });
+        reload = Ui.iconButton(this, R.drawable.ic_refresh, t, v -> {
+            if (tab.web == null) return;
+            if (tab.loading) tab.web.stopLoading();
+            else tab.web.reload();
+        });
+        bar.addView(back);
+        bar.addView(forward);
+        bar.addView(reload);
+        bar.addView(Ui.iconButton(this, R.drawable.ic_home, t, v -> showHome()));
+
+        LinearLayout pill = Ui.row(this);
+        pill.setBackground(Ui.round(t.chip, 26));
+        pill.setPadding(Ui.dp(18), 0, Ui.dp(6), 0);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, Ui.dp(58), 1);
+        plp.leftMargin = Ui.dp(10);
+        plp.rightMargin = Ui.dp(10);
+        bar.addView(pill, plp);
+        siteIcon = Ui.icon(this, R.drawable.ic_search, t.sub, 26);
+        pill.addView(siteIcon);
+        address = new EditText(this);
+        address.setBackground(null);
+        address.setSingleLine(true);
+        address.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
+        address.setTextColor(t.text);
+        address.setHintTextColor(t.sub);
+        address.setHint(L.s(R.string.address_hint));
+        address.setSelectAllOnFocus(true);
+        address.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
+        address.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        address.setPadding(Ui.dp(14), 0, Ui.dp(8), 0);
+        address.setOnEditorActionListener((v, id, ev) -> {
+            if (id == EditorInfo.IME_ACTION_GO || (ev != null && ev.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
+                go(address.getText().toString());
+                return true;
+            }
+            return false;
+        });
+        address.setOnFocusChangeListener((v, f) -> {
+            if (!f) {
+                hideKeyboard();
+                suggestBox.setVisibility(View.GONE);
+                showAddress();
+            } else {
+                if (!TextUtils.isEmpty(tab.url)) address.setText(tab.url);
+                address.selectAll();
+            }
+        });
+        address.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            public void afterTextChanged(Editable e) {
+                if (address.hasFocus()) suggest(e.toString());
+            }
+        });
+        pill.addView(address, new LinearLayout.LayoutParams(0, -1, 1));
+        star = Ui.iconButton(this, R.drawable.ic_star, t, v -> {
+            if (tab.web == null || TextUtils.isEmpty(tab.url)) return;
+            boolean on = data.toggleBookmark(tab.title, tab.url);
+            toast(L.s(on ? R.string.bookmark_added : R.string.bookmark_removed));
+            showAddress();
+        });
+        star.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(52), Ui.dp(52)));
+        star.setPadding(Ui.dp(13), Ui.dp(13), Ui.dp(13), Ui.dp(13));
+        pill.addView(star);
+
+        bar.addView(Ui.iconButton(this, R.drawable.ic_mic, t, v -> voice()));
+        FrameLayout tabsBtn = new FrameLayout(this);
+        tabsBtn.setBackground(Ui.touch(0, t.track, 32));
+        tabCount = Ui.text(this, "1", 17, t.text, true);
+        tabCount.setGravity(Gravity.CENTER);
+        tabCount.setBackground(Ui.stroke(0, t.text, 7));
+        tabsBtn.addView(tabCount, new FrameLayout.LayoutParams(Ui.dp(32), Ui.dp(32), Gravity.CENTER));
+        tabsBtn.setOnClickListener(v -> showTabs());
+        bar.addView(tabsBtn, new LinearLayout.LayoutParams(Ui.dp(64), Ui.dp(64)));
+        bar.addView(Ui.iconButton(this, R.drawable.ic_menu, t, v -> showMenu()));
+
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(100);
+        progress.setProgressTintList(ColorStateList.valueOf(t.text));
+        progress.setProgressBackgroundTintList(ColorStateList.valueOf(t.panel));
+        progress.setVisibility(View.INVISIBLE);
+        LinearLayout.LayoutParams prlp = new LinearLayout.LayoutParams(-1, Ui.dp(4));
+        prlp.topMargin = -Ui.dp(2);
+        prlp.bottomMargin = -Ui.dp(2);
+        col.addView(progress, prlp);
+
+        content = new FrameLayout(this);
+        content.setBackgroundColor(t.bg);
+        col.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+        home = new ScrollView(this);
+        home.setFillViewport(true);
+        content.addView(home, new FrameLayout.LayoutParams(-1, -1));
+
+        // suggerimenti sotto la barra
+        suggestBox = Ui.column(this);
+        suggestBox.setBackground(Ui.round(t.panel, 18));
+        suggestBox.setElevation(Ui.dp(10));
+        suggestBox.setVisibility(View.GONE);
+        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(Ui.dp(900), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        slp.topMargin = Ui.dp(88);
+        root.addView(suggestBox, slp);
+
+        banner = Ui.text(this, "", 18, t.onText, true);
+        banner.setBackground(Ui.round(t.text, 24));
+        banner.setPadding(Ui.dp(26), Ui.dp(14), Ui.dp(26), Ui.dp(14));
+        banner.setVisibility(View.GONE);
+        FrameLayout.LayoutParams bnlp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        bnlp.bottomMargin = Ui.dp(26);
+        root.addView(banner, bnlp);
+
+        sheet = new FrameLayout(this);
+        sheet.setBackgroundColor(t.scrim);
+        sheet.setVisibility(View.GONE);
+        sheet.setOnClickListener(v -> closeSheet());
+        root.addView(sheet, new FrameLayout.LayoutParams(-1, -1));
+
+        fullscreen = new FrameLayout(this);
+        fullscreen.setBackgroundColor(Theme.VIDEO_BG);
+        fullscreen.setVisibility(View.GONE);
+        root.addView(fullscreen, new FrameLayout.LayoutParams(-1, -1));
+
+        setContentView(root);
+        column = col;
+        if (!keyboardWatch) {   // una volta sola: la finestra resta la stessa anche quando si ricostruisce
+            keyboardWatch = true;
+            getWindow().getDecorView().getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+                if (column == null) return;
+                android.graphics.Rect r = new android.graphics.Rect();
+                View d = getWindow().getDecorView();
+                d.getWindowVisibleDisplayFrame(r);
+                int kb = d.getRootView().getHeight() - r.bottom;
+                int pad = kb > Ui.dp(120) ? kb : 0;
+                if (column.getPaddingBottom() != pad) column.setPadding(0, 0, 0, pad);
+            });
+        }
+        for (Tab x : tabs) if (x.web != null) x.web.setBackgroundColor(t.bg);
+        if (tab != null) select(tab);
+    }
+
+    private TextView button(String label, boolean primary) {
+        TextView b = Ui.text(this, label, 20, primary ? t.onText : t.text, true);
+        b.setGravity(Gravity.CENTER);
+        b.setMinWidth(Ui.dp(220));
+        b.setPadding(Ui.dp(32), Ui.dp(18), Ui.dp(32), Ui.dp(18));
+        b.setBackground(Ui.touch(primary ? t.text : t.chip, t.track, 30));
+        return b;
+    }
+
+    private void toast(String s) {
+        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+    }
+
+    private void showBanner(String s, long ms) {
+        banner.setText(s);
+        banner.setVisibility(View.VISIBLE);
+        banner.bringToFront();   // sopra i pannelli laterali (es. "Log inviato" dalle impostazioni)
+        main.removeCallbacks(hideBanner);
+        if (ms > 0) main.postDelayed(hideBanner, ms);
+    }
+
+    private final Runnable hideBanner = () -> {
+        if (banner != null) banner.setVisibility(View.GONE);
+    };
+
+    private void unfocus() {
+        if (address != null && address.hasFocus()) {
+            address.clearFocus();
+            root.requestFocus();
+        }
+    }
+
+    private void hideKeyboard() {
+        InputMethodManager im = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (im != null && address != null) im.hideSoftInputFromWindow(address.getWindowToken(), 0);
+    }
+
+    // ---------------------------------------------------------------- indirizzi e ricerca
+
+    private String toUrl(String s) {
+        s = s.trim();
+        if (s.isEmpty()) return null;
+        if (s.matches("(?i)^(https?|file|about|data|javascript):.*")) return s;
+        if (!s.contains(" ") && (Patterns.WEB_URL.matcher(s).matches() || s.matches("^[\\w.-]+(:\\d+)?(/.*)?$") && s.contains("."))) {
+            return "https://" + s;
+        }
+        int e = Math.max(0, Math.min(ENGINES.length - 1, prefs.getInt("engine", 0)));
+        try {
+            return ENGINES[e][1] + URLEncoder.encode(s, "UTF-8");
+        } catch (Exception ex) {
+            return ENGINES[e][1] + s;
+        }
+    }
+
+    private void go(String text) {
+        String u = toUrl(text);
+        unfocus();
+        if (u == null) return;
+        tab.autoHttps = u.startsWith("https://") && !text.trim().toLowerCase().startsWith("https://")
+                && !u.startsWith(ENGINES[Math.max(0, Math.min(ENGINES.length - 1, prefs.getInt("engine", 0)))][1]) ? u : null;
+        load(tab, u);
+    }
+
+    /** La pagina scritta senza http/https non risponde in https: si riprova in http (come Chrome). */
+    private boolean httpFallback(Tab x, String failed) {
+        if (x.autoHttps == null || failed == null || !failed.startsWith("https://")) return false;
+        String host = Uri.parse(failed).getHost(), want = Uri.parse(x.autoHttps).getHost();
+        if (host == null || !host.equals(want)) return false;
+        x.autoHttps = null;
+        x.web.loadUrl("http://" + failed.substring("https://".length()));
+        return true;
+    }
+
+    private void suggest(String q) {
+        suggestBox.removeAllViews();
+        List<Data.Entry> list = data.suggest(q, 6);
+        if (list.isEmpty()) {
+            suggestBox.setVisibility(View.GONE);
+            return;
+        }
+        for (Data.Entry e : list) {
+            LinearLayout r = listRow(R.drawable.ic_history, e.title, e.url, null);
+            r.setOnClickListener(v -> {
+                unfocus();
+                load(tab, e.url);
+            });
+            suggestBox.addView(r);
+        }
+        suggestBox.setVisibility(View.VISIBLE);
+    }
+
+    private void showAddress() {
+        if (address == null || tab == null || address.hasFocus()) return;
+        boolean isHome = home.getVisibility() == View.VISIBLE || TextUtils.isEmpty(tab.url);
+        address.setText(isHome ? "" : displayUrl(tab.url));
+        siteIcon.setImageResource(isHome ? R.drawable.ic_search
+                : tab.url.startsWith("https:") ? R.drawable.ic_lock : R.drawable.ic_globe);
+        boolean fav = !isHome && data.isBookmark(tab.url);
+        star.setImageResource(fav ? R.drawable.ic_star_fill : R.drawable.ic_star);
+        star.setVisibility(isHome ? View.GONE : View.VISIBLE);
+        reload.setImageResource(tab.loading ? R.drawable.ic_close : R.drawable.ic_refresh);
+        back.setAlpha(isHome && (tab.web == null || TextUtils.isEmpty(tab.url)) ? 0.35f : 1f);
+        forward.setAlpha(tab.web != null && tab.web.canGoForward() && !isHome ? 1f : 0.35f);
+        tabCount.setText(String.valueOf(tabs.size()));
+        progress.setVisibility(tab.loading && !isHome ? View.VISIBLE : View.INVISIBLE);
+        progress.setProgress(tab.progress);
+    }
+
+    private static String displayUrl(String u) {
+        String s = u.replaceFirst("^https?://(www\\.)?", "");
+        return s.endsWith("/") ? s.substring(0, s.length() - 1) : s;
+    }
+
+    // ---------------------------------------------------------------- schede
+
+    /** Al massimo MAX_TABS schede: si chiude quella usata meno di recente. */
+    private void makeRoom() {
+        if (tabs.size() < MAX_TABS) return;
+        Tab old = null;
+        for (Tab x : tabs) if (x != tab && (old == null || x.used < old.used)) old = x;
+        if (old != null) closeTab(old);
+    }
+
+    private Tab newTab(String url, Tab parent) {
+        makeRoom();
+        Tab x = new Tab();
+        x.parent = parent;
+        x.desktop = prefs.getBoolean("desktop_default", false);
+        tabs.add(x);
+        select(x);
+        if (url != null) load(x, url);
+        else showHome();
+        return x;
+    }
+
+    private void select(Tab x) {
+        if (tab != null && tab != x && tab.web != null) {
+            tab.web.onPause();
+            if (tab.web.getParent() != null) content.removeView(tab.web);
+        }
+        tab = x;
+        x.used = System.currentTimeMillis();
+        if (x.web == null && !TextUtils.isEmpty(x.url)) {
+            makeWeb(x);
+            x.web.loadUrl(x.url);
+        }
+        if (x.web != null) {
+            if (x.web.getParent() != null) ((ViewGroup) x.web.getParent()).removeView(x.web);
+            content.addView(x.web, 0, new FrameLayout.LayoutParams(-1, -1));
+            x.web.onResume();
+        }
+        if (TextUtils.isEmpty(x.url)) showHome();
+        else showWeb();
+        limitLive();
+        if (drive.moving()) pauseVideos(x, true);
+    }
+
+    /** Tiene vive al massimo MAX_LIVE WebView: le schede piu' vecchie si ricaricano quando si riaprono. */
+    private void limitLive() {
+        List<Tab> live = new ArrayList<>();
+        for (Tab x : tabs) if (x.web != null && x != tab) live.add(x);
+        while (live.size() > MAX_LIVE - 1) {
+            Tab old = live.get(0);
+            for (Tab x : live) if (x.used < old.used) old = x;
+            live.remove(old);
+            sleep(old);
+        }
+    }
+
+    private void sleep(Tab x) {
+        if (x.web == null) return;
+        if (x.web.getUrl() != null) x.url = x.web.getUrl();
+        if (x.web.getParent() != null) ((ViewGroup) x.web.getParent()).removeView(x.web);
+        x.web.destroy();
+        x.web = null;
+    }
+
+    private void closeTab(Tab x) {
+        int i = tabs.indexOf(x);
+        if (i < 0) return;
+        tabs.remove(x);
+        for (Tab o : tabs) if (o.parent == x) o.parent = null;
+        sleep(x);
+        if (x == tab) {
+            tab = null;
+            if (tabs.isEmpty()) newTab(null, null);
+            else select(tabs.get(Math.max(0, i - 1)));
+        } else {
+            showAddress();
+        }
+    }
+
+    private void saveTabs() {
+        if (!webReady) return;
+        List<String> urls = new ArrayList<>();
+        int cur = 0;
+        for (Tab x : tabs) {
+            String u = x.web != null && x.web.getUrl() != null ? x.web.getUrl() : x.url;
+            if (TextUtils.isEmpty(u) || !u.startsWith("http")) continue;
+            if (x == tab) cur = urls.size();
+            urls.add(u);
+        }
+        data.saveTabs(urls, cur);
+    }
+
+    private void showHome() {
+        if (tab != null && tab.web != null) tab.web.setVisibility(View.INVISIBLE);
+        fillHome();
+        home.setVisibility(View.VISIBLE);
+        home.scrollTo(0, 0);
+        showAddress();
+    }
+
+    private void showWeb() {
+        home.setVisibility(View.GONE);
+        if (tab.web != null) tab.web.setVisibility(View.VISIBLE);
+        showAddress();
+    }
+
+    private void load(Tab x, String url) {
+        if (x.web == null) makeWeb(x);
+        if (x == tab) {
+            if (x.web.getParent() == null) content.addView(x.web, 0, new FrameLayout.LayoutParams(-1, -1));
+            x.url = url;
+            showWeb();
+        }
+        x.url = url;
+        x.web.loadUrl(url);
+    }
+
+    // ---------------------------------------------------------------- pagina iniziale
+
+    private void fillHome() {
+        LinearLayout box = Ui.column(this);
+        box.setPadding(Ui.dp(60), Ui.dp(34), Ui.dp(60), Ui.dp(34));
+        home.removeAllViews();
+        home.addView(box);
+
+        box.addView(sectionTitle(L.s(R.string.bookmarks)));
+        LinearLayout grid = null;
+        float widthDp = getResources().getDisplayMetrics().widthPixels / Ui.density;
+        int perRow = Math.max(3, Math.min(8, (int) ((widthDp - 120) / 246))), n = 0;
+        List<Data.Entry> marks = data.bookmarks;
+        for (Data.Entry e : marks) {
+            if (n % perRow == 0) {
+                grid = Ui.row(this);
+                grid.setGravity(Gravity.START);
+                box.addView(grid);
+            }
+            grid.addView(tile(e));
+            n++;
+        }
+        if (marks.isEmpty()) box.addView(Ui.text(this, L.s(R.string.no_bookmarks), 18, t.sub, false));
+
+        if (!data.history.isEmpty()) {
+            TextView h = sectionTitle(L.s(R.string.recent));
+            h.setPadding(0, Ui.dp(30), 0, Ui.dp(14));
+            box.addView(h);
+            LinearLayout list = Ui.column(this);
+            list.setBackground(Ui.round(t.panel, 22));
+            box.addView(list);
+            for (int i = 0; i < Math.min(5, data.history.size()); i++) {
+                Data.Entry e = data.history.get(i);
+                LinearLayout r = listRow(R.drawable.ic_history, e.title, displayUrl(e.url), null);
+                r.setOnClickListener(v -> load(tab, e.url));
+                list.addView(r);
+            }
+        }
+    }
+
+    private TextView sectionTitle(String s) {
+        TextView v = Ui.text(this, s, 20, t.sub, true);
+        v.setPadding(0, 0, 0, Ui.dp(14));
+        return v;
+    }
+
+    private View tile(Data.Entry e) {
+        LinearLayout c = Ui.column(this);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.setPadding(Ui.dp(8), Ui.dp(18), Ui.dp(8), Ui.dp(14));
+        c.setBackground(Ui.touch(t.panel, t.track, 22));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(232), Ui.dp(158));
+        lp.rightMargin = Ui.dp(14);
+        lp.bottomMargin = Ui.dp(14);
+        c.setLayoutParams(lp);
+
+        FrameLayout badge = new FrameLayout(this);
+        badge.setBackground(Ui.round(t.chip, 34));
+        Bitmap icon = favicon(e.url);
+        if (icon != null) {
+            ImageView iv = new ImageView(this);
+            iv.setImageBitmap(icon);
+            badge.addView(iv, new FrameLayout.LayoutParams(Ui.dp(40), Ui.dp(40), Gravity.CENTER));
+        } else {
+            String letter = e.title.isEmpty() ? "?" : e.title.substring(0, 1).toUpperCase();
+            TextView lt = Ui.text(this, letter, 28, t.text, true);
+            lt.setGravity(Gravity.CENTER);
+            badge.addView(lt, new FrameLayout.LayoutParams(-1, -1));
+        }
+        c.addView(badge, new LinearLayout.LayoutParams(Ui.dp(68), Ui.dp(68)));
+        TextView name = Ui.text(this, e.title, 17, t.text, false);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setGravity(Gravity.CENTER);
+        name.setPadding(0, Ui.dp(14), 0, 0);
+        c.addView(name, new LinearLayout.LayoutParams(-1, -2));
+        c.setOnClickListener(v -> load(tab, e.url));
+        c.setOnLongClickListener(v -> {
+            new AlertDialog.Builder(this)
+                    .setTitle(e.title)
+                    .setMessage(L.s(R.string.remove_bookmark_q))
+                    .setPositiveButton(L.s(R.string.remove), (d, w) -> {
+                        data.removeBookmark(e);
+                        fillHome();
+                    })
+                    .setNegativeButton(L.s(R.string.cancel), null)
+                    .show();
+            return true;
+        });
+        return c;
+    }
+
+    private File favFile(String url) {
+        String h = Uri.parse(url).getHost();
+        if (h == null) return null;
+        File d = new File(getFilesDir(), "icone");
+        if (!d.isDirectory() && !d.mkdirs()) return null;
+        return new File(d, h.replaceFirst("^www\\.", "").replaceAll("[^A-Za-z0-9.-]", "_") + ".png");
+    }
+
+    private Bitmap favicon(String url) {
+        File f = favFile(url);
+        return f != null && f.exists() ? BitmapFactory.decodeFile(f.getPath()) : null;
+    }
+
+    private void saveFavicon(String url, Bitmap b) {
+        File f = favFile(url);
+        if (f == null || b == null || b.getWidth() < 16) return;
+        try (FileOutputStream out = new FileOutputStream(f)) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, out);
+        } catch (Exception ignored) {
+        }
+    }
+
+    // ---------------------------------------------------------------- WebView
+
+    private String chromeVersion() {
+        String ua = WebSettings.getDefaultUserAgent(this);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/([\\d.]+)").matcher(ua);
+        return m.find() ? m.group(1) : "138.0.0.0";
+    }
+
+    /** Agente come Chrome per Android (senza "wv"), cosi' i siti non danno la versione ridotta per le app. */
+    private String userAgent(boolean desktop) {
+        if (desktop) {
+            return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + chromeVersion()
+                    + " Safari/537.36";
+        }
+        return WebSettings.getDefaultUserAgent(this).replace("; wv)", ")").replace(" Version/4.0", "");
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void makeWeb(final Tab x) {
+        WebView w = new WebView(this);
+        x.web = w;
+        w.setBackgroundColor(t.bg);
+        WebSettings s = w.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setGeolocationEnabled(true);
+        s.setSupportMultipleWindows(true);
+        s.setJavaScriptCanOpenWindowsAutomatically(false);
+        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        s.setBuiltInZoomControls(true);
+        s.setDisplayZoomControls(false);
+        s.setSupportZoom(true);
+        s.setAllowFileAccess(false);
+        s.setTextZoom(prefs.getInt("text_zoom", 115));
+        applyDesktop(x);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
+        w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true);
+
+        w.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                String sc = u.getScheme() == null ? "" : u.getScheme();
+                if (sc.equals("http") || sc.equals("https") || sc.equals("about") || sc.equals("data")
+                        || sc.equals("blob") || sc.equals("javascript")) return false;
+                try {   // tel:, mailto:, geo:, intent: ... ad altre app, se ci sono
+                    Intent i = sc.equals("intent") ? Intent.parseUri(u.toString(), Intent.URI_INTENT_SCHEME)
+                            : new Intent(Intent.ACTION_VIEW, u);
+                    i.addCategory(Intent.CATEGORY_BROWSABLE);
+                    i.setComponent(null);
+                    startActivity(i);
+                } catch (Exception e) {
+                    if (sc.equals("intent")) {
+                        try {
+                            String fb = Intent.parseUri(u.toString(), Intent.URI_INTENT_SCHEME).getStringExtra("browser_fallback_url");
+                            if (fb != null) v.loadUrl(fb);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+                return true;
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                if (r.isForMainFrame() || !prefs.getBoolean("adblock", true)) return null;
+                if (AdBlock.blocked(r.getUrl())) {
+                    x.blocked++;
+                    return AdBlock.empty();
+                }
+                return null;
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
+                if (!r.isForMainFrame()) return;
+                x.failed = true;
+                String d = e.getDescription() == null ? "" : e.getDescription().toString();
+                Diag.line("browser.errore", "pagina · codice " + e.getErrorCode()
+                        + (d.matches("net::ERR_[A-Z0-9_]{1,60}") ? " " + d : ""));   // mai l'indirizzo
+                httpFallback(x, r.getUrl().toString());
+            }
+
+            @Override
+            public void onReceivedSslError(WebView v, android.webkit.SslErrorHandler h, android.net.http.SslError e) {
+                h.cancel();
+                x.failed = true;
+                Diag.line("browser.errore", "pagina · certificato non valido (errore ssl " + e.getPrimaryError() + ")");
+                httpFallback(x, e.getUrl());
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                renderGone(x, v, d.didCrash());
+                return true;   // altrimenti Android chiude tutto il browser
+            }
+
+            @Override
+            public void onPageStarted(WebView v, String url, Bitmap fav) {
+                x.loading = true;
+                x.url = url;
+                x.blocked = 0;
+                x.failed = false;
+                if (x == tab) showAddress();
+            }
+
+            @Override
+            public void onPageCommitVisible(WebView v, String url) {
+                applyDark(x);
+                if (drive.moving()) pauseVideos(x, true);
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                x.loading = false;
+                x.url = url;
+                x.autoHttps = null;   // l'eventuale errore https e' gia' arrivato prima (onReceivedError)
+                applyDark(x);
+                if (drive.moving()) pauseVideos(x, true);
+                if (!url.startsWith("about:") && !x.failed) data.visit(v.getTitle(), url);
+                if (x == tab) showAddress();
+            }
+
+            @Override
+            public void doUpdateVisitedHistory(WebView v, String url, boolean reload) {
+                x.url = url;
+                if (x == tab) showAddress();
+            }
+        });
+
+        w.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView v, int p) {
+                x.progress = p;
+                if (x == tab) {
+                    progress.setProgress(p);
+                    progress.setVisibility(p < 100 && home.getVisibility() != View.VISIBLE ? View.VISIBLE : View.INVISIBLE);
+                }
+            }
+
+            @Override
+            public void onReceivedTitle(WebView v, String title) {
+                x.title = title;
+            }
+
+            @Override
+            public void onReceivedIcon(WebView v, Bitmap icon) {
+                saveFavicon(v.getUrl() == null ? x.url : v.getUrl(), icon);
+            }
+
+            @Override
+            public void onShowCustomView(View view, CustomViewCallback cb) {
+                if (drive.moving()) {   // niente video a schermo intero durante la guida
+                    cb.onCustomViewHidden();
+                    showBanner(L.s(R.string.drive_paused), 4000);
+                    Diag.line("browser.video", "schermo intero bloccato (auto in movimento)");
+                    return;
+                }
+                if (customView != null) exitFullscreen();
+                try {
+                    if (view.getParent() != null) ((ViewGroup) view.getParent()).removeView(view);
+                    fullscreen.addView(view, new FrameLayout.LayoutParams(-1, -1));
+                } catch (Exception ex) {
+                    Diag.line("browser.video", "schermo intero non partito · " + ex.getClass().getSimpleName());
+                    cb.onCustomViewHidden();
+                    return;
+                }
+                customView = view;
+                customCallback = cb;
+                fullscreen.setVisibility(View.VISIBLE);
+                goFullscreen();
+            }
+
+            @Override
+            public void onHideCustomView() {
+                exitFullscreen();
+            }
+
+            @Override
+            public boolean onCreateWindow(WebView v, boolean dialog, boolean user, Message msg) {
+                if (!user) return false;   // finestre che si aprono da sole: no
+                makeRoom();
+                Tab n = new Tab();
+                n.parent = x;
+                n.desktop = x.desktop;
+                n.url = "about:blank";   // la WebView nuova non deve aver caricato niente prima del trasporto
+                tabs.add(n);
+                makeWeb(n);
+                select(n);
+                ((WebView.WebViewTransport) msg.obj).setWebView(n.web);
+                msg.sendToTarget();
+                return true;
+            }
+
+            @Override
+            public void onCloseWindow(WebView v) {
+                main.post(() -> {
+                    if (x == tab && customView != null) exitFullscreen();
+                    closeTab(x);
+                });
+            }
+
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+                ask(L.f(R.string.perm_location, Uri.parse(origin).getHost()), ok -> {
+                    if (ok) withPermission(Manifest.permission.ACCESS_FINE_LOCATION, () -> cb.invoke(origin, true, true));
+                    else cb.invoke(origin, false, false);
+                });
+            }
+
+            @Override
+            public void onPermissionRequest(PermissionRequest r) {
+                boolean audio = false;
+                for (String res : r.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) audio = true;
+                if (!audio) {
+                    r.deny();
+                    return;
+                }
+                main.post(() -> ask(L.f(R.string.perm_mic, r.getOrigin().getHost()), ok -> {
+                    if (ok) withPermission(Manifest.permission.RECORD_AUDIO,
+                            () -> r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}));
+                    else r.deny();
+                }));
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = cb;
+                try {
+                    startActivityForResult(p.createIntent(), REQ_FILE);
+                    return true;
+                } catch (ActivityNotFoundException e) {
+                    fileCallback = null;
+                    toast(L.s(R.string.not_available));
+                    return false;
+                }
+            }
+        });
+
+        w.setDownloadListener((url, ua, disp, mime, len) -> {
+            try {
+                String name = URLUtil.guessFileName(url, disp, mime);
+                DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
+                r.setMimeType(mime);
+                r.addRequestHeader("User-Agent", ua);
+                String ck = CookieManager.getInstance().getCookie(url);
+                if (ck != null) r.addRequestHeader("Cookie", ck);
+                r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+                ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(r);
+                toast(L.f(R.string.downloading, name));
+                Diag.line("browser.download", "avviato");
+            } catch (Exception e) {
+                Diag.line("browser.errore", "download · " + e.getClass().getSimpleName());
+                toast(L.s(R.string.not_available));
+            }
+        });
+    }
+
+    private void applyDesktop(Tab x) {
+        if (x.web == null) return;
+        WebSettings s = x.web.getSettings();
+        s.setUserAgentString(userAgent(x.desktop));
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(x.desktop);
+    }
+
+    private interface Answer {
+        void on(boolean ok);
+    }
+
+    private void ask(String msg, Answer a) {
+        new AlertDialog.Builder(this)
+                .setMessage(msg)
+                .setPositiveButton(L.s(R.string.allow), (d, w) -> a.on(true))
+                .setNegativeButton(L.s(R.string.deny), (d, w) -> a.on(false))
+                .setOnCancelListener(d -> a.on(false))
+                .show();
+    }
+
+    private void exitFullscreen() {
+        if (customView == null) return;
+        fullscreen.removeView(customView);
+        fullscreen.setVisibility(View.GONE);
+        customView = null;
+        if (customCallback != null) customCallback.onCustomViewHidden();
+        customCallback = null;
+        goFullscreen();
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent d) {
+        super.onActivityResult(req, res, d);
+        if (req == REQ_FILE && fileCallback != null) {
+            fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, d));
+            fileCallback = null;
+        } else if (req == REQ_VOICE && res == RESULT_OK && d != null) {
+            ArrayList<String> r = d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (r != null && !r.isEmpty()) go(r.get(0));
+        }
+    }
+
+    // ---------------------------------------------------------------- rendering morto
+
+    /**
+     * Il processo che disegna le pagine e' morto (crash o chiuso da Android per la memoria). La WebView di quella scheda
+     * non si puo' piu' usare: si toglie e, se e' la scheda aperta, si ricarica. Se muore di nuovo entro 30 secondi
+     * non si insiste: si apre la pagina iniziale (niente ricariche a ripetizione).
+     */
+    private void renderGone(Tab x, WebView v, boolean crashed) {
+        // su Android 9 le schede condividono lo stesso processo di rendering: un evento = un richiamo per scheda.
+        // Si scrive e si invia una volta sola per evento (finestra di 5 secondi).
+        long t0 = android.os.SystemClock.elapsedRealtime();
+        if (t0 - lastRenderGone > 5000) {
+            int live = 0;
+            for (Tab o : tabs) if (o.web != null) live++;
+            Diag.line("browser.render", (crashed ? "crash del processo di rendering" : "rendering chiuso dal sistema (di solito per memoria)")
+                    + " · RAM libera " + freeRamMb() + " MB · schede vive " + live);
+            LogSend.auto(this, LogSend.RENDER);
+        }
+        lastRenderGone = t0;
+        if (customView != null && x == tab) exitFullscreen();
+        if (x.web == v) {
+            if (v.getUrl() != null) x.url = v.getUrl();
+            if (v.getParent() != null) ((ViewGroup) v.getParent()).removeView(v);
+            x.web = null;
+        }
+        v.destroy();
+        long now = android.os.SystemClock.elapsedRealtime();
+        boolean again = now - x.renderGoneAt < 30_000;
+        x.renderGoneAt = now;
+        if (x != tab) return;
+        if (again) {
+            x.url = "";
+            showBanner(L.s(R.string.render_gone_stop), 5000);
+            showHome();
+        } else {
+            showBanner(L.s(R.string.render_gone), 4000);
+            main.post(() -> {
+                if (x == tab) select(x);
+            });
+        }
+    }
+
+    // ---------------------------------------------------------------- pagine scure di notte
+
+    private static final String DARK_ON = "(function(){var s=document.getElementById('mg4-dark');if(!s){s=document.createElement('style');"
+            + "s.id='mg4-dark';(document.head||document.documentElement).appendChild(s);}"
+            + "s.textContent='html{filter:invert(.9) hue-rotate(180deg)!important;background:#fff!important;min-height:100%!important}"
+            + "img,video,picture,canvas,iframe,embed,object,[style*=\"background-image\"]{filter:invert(1) hue-rotate(180deg)!important}';})()";
+    private static final String DARK_OFF = "(function(){var s=document.getElementById('mg4-dark');if(s)s.remove();})()";
+
+    private void applyDark(Tab x) {
+        if (x.web == null) return;
+        boolean on = !t.day && prefs.getBoolean("dark_pages", false);
+        x.web.evaluateJavascript(on ? DARK_ON : DARK_OFF, null);
+    }
+
+    // ---------------------------------------------------------------- guida: video in pausa
+
+    private static final String PAUSE_JS = "(function(){window.__mg4d=%s;if(!window.__mg4h){window.__mg4h=1;"
+            + "document.addEventListener('play',function(e){if(window.__mg4d&&e.target&&e.target.pause&&e.target.tagName==='VIDEO')e.target.pause();},true);}"
+            + "if(window.__mg4d)document.querySelectorAll('video').forEach(function(v){if(!v.paused)v.pause();});})()";
+
+    private void pauseVideos(Tab x, boolean on) {
+        if (x.web != null) x.web.evaluateJavascript(String.format(java.util.Locale.US, PAUSE_JS, on ? "true" : "false"), null);
+    }
+
+    private void onMoving(boolean moving) {
+        if (!webReady) return;
+        boolean guard = moving && prefs.getBoolean("drive_pause", true);
+        for (Tab x : tabs) pauseVideos(x, guard);
+        if (guard) {
+            exitFullscreen();
+            showBanner(L.s(R.string.drive_paused), 4000);
+        }
+    }
+
+    // ---------------------------------------------------------------- voce
+
+    private void voice() {
+        withPermission(Manifest.permission.RECORD_AUDIO, this::listen);
+    }
+
+    private void listen() {
+        if (SpeechRecognizer.isRecognitionAvailable(this)) {
+            if (recognizer == null) recognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            recognizer.setRecognitionListener(new RecognitionListener() {
+                public void onReadyForSpeech(Bundle b) {
+                    showBanner(L.s(R.string.speak_now), 0);
+                }
+                public void onBeginningOfSpeech() {}
+                public void onRmsChanged(float v) {}
+                public void onBufferReceived(byte[] b) {}
+                public void onEndOfSpeech() {
+                    showBanner(L.s(R.string.listening_done), 0);
+                }
+                public void onError(int e) {
+                    Diag.line("browser.voce", "errore " + e);
+                    showBanner(L.s(e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                            ? R.string.voice_nothing : R.string.voice_error), 3000);
+                }
+                public void onResults(Bundle b) {
+                    hideBanner.run();
+                    ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (r != null && !r.isEmpty()) go(r.get(0));
+                }
+                public void onPartialResults(Bundle b) {
+                    ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (r != null && !r.isEmpty() && !r.get(0).isEmpty()) showBanner(r.get(0), 0);
+                }
+                public void onEvent(int t, Bundle b) {}
+            });
+            recognizer.startListening(voiceIntent());
+            return;
+        }
+        try {
+            startActivityForResult(voiceIntent(), REQ_VOICE);
+        } catch (ActivityNotFoundException e) {
+            Diag.line("browser.voce", "riconoscimento vocale non disponibile sull'auto");
+            toast(L.s(R.string.voice_unavailable));
+        }
+    }
+
+    private Intent voiceIntent() {
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, L.resolve(prefs.getString("lang", L.AUTO)));
+        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        return i;
+    }
+
+    // ---------------------------------------------------------------- pannelli laterali
+
+    private void openSheet(String title, Runnable onBack) {
+        sheet.removeAllViews();
+        LinearLayout panel = Ui.column(this);
+        panel.setBackground(Ui.round(t.panel, 0));
+        panel.setClickable(true);
+        panel.setElevation(Ui.dp(16));
+        sheet.addView(panel, new FrameLayout.LayoutParams(Ui.dp(620), -1, Gravity.END));
+
+        LinearLayout head = Ui.row(this);
+        head.setPadding(Ui.dp(12), 0, Ui.dp(12), 0);
+        if (onBack != null) head.addView(Ui.iconButton(this, R.drawable.ic_back, t, v -> onBack.run()));
+        TextView tv = Ui.text(this, title, 24, t.text, true);
+        tv.setPadding(Ui.dp(onBack == null ? 16 : 4), 0, 0, 0);
+        head.addView(tv, new LinearLayout.LayoutParams(0, -2, 1));
+        head.addView(Ui.iconButton(this, R.drawable.ic_close, t, v -> closeSheet()));
+        panel.addView(head, new LinearLayout.LayoutParams(-1, Ui.dp(84)));
+
+        ScrollView sc = new ScrollView(this);
+        sheetBody = Ui.column(this);
+        sheetBody.setPadding(Ui.dp(14), 0, Ui.dp(14), Ui.dp(20));
+        sc.addView(sheetBody);
+        panel.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
+        sheet.setVisibility(View.VISIBLE);
+        unfocus();
+    }
+
+    private void closeSheet() {
+        sheet.setVisibility(View.GONE);
+        sheet.removeAllViews();
+        goFullscreen();
+    }
+
+    /** Riga di elenco: icona, titolo, sottotitolo, a destra un elemento facoltativo (interruttore, testo, X). */
+    private LinearLayout listRow(int icon, String title, String sub, View right) {
+        LinearLayout r = Ui.row(this);
+        r.setPadding(Ui.dp(18), Ui.dp(12), Ui.dp(14), Ui.dp(12));
+        r.setMinimumHeight(Ui.dp(76));
+        r.setBackground(Ui.touch(0, t.track, 16));
+        r.addView(Ui.icon(this, icon, t.text, 28));
+        LinearLayout txt = Ui.column(this);
+        txt.setPadding(Ui.dp(20), 0, Ui.dp(10), 0);
+        TextView a = Ui.text(this, title, 20, t.text, false);
+        a.setSingleLine(true);
+        a.setEllipsize(TextUtils.TruncateAt.END);
+        txt.addView(a);
+        if (sub != null && !sub.isEmpty()) {
+            TextView b = Ui.text(this, sub, 16, t.sub, false);
+            boolean link = !sub.contains(" ") || sub.contains(" · ");   // indirizzo, o "data · indirizzo" della cronologia
+            if (link) {   // indirizzi: una riga, tagliati al centro
+                b.setSingleLine(true);
+                b.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            } else {      // descrizioni: fino a due righe
+                b.setMaxLines(2);
+                b.setEllipsize(TextUtils.TruncateAt.END);
+                b.setLineSpacing(0, 1.1f);
+            }
+            b.setPadding(0, Ui.dp(6), 0, 0);
+            txt.addView(b);
+        }
+        r.addView(txt, new LinearLayout.LayoutParams(0, -2, 1));
+        if (right != null) r.addView(right);
+        return r;
+    }
+
+    private void action(int icon, String title, String sub, Runnable r) {
+        LinearLayout row = listRow(icon, title, sub, null);
+        row.setOnClickListener(v -> r.run());
+        sheetBody.addView(row);
+    }
+
+    private interface Toggle {
+        void on(boolean value);
+    }
+
+    private void toggle(int icon, String title, String sub, boolean value, Toggle cb) {
+        final Switch sw = new Switch(this);
+        sw.setChecked(value);
+        sw.setThumbTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{t.text, t.sub}));
+        sw.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{t.glow, t.track}));
+        sw.setClickable(false);
+        sw.setScaleX(1.3f);
+        sw.setScaleY(1.3f);
+        LinearLayout.LayoutParams swl = new LinearLayout.LayoutParams(-2, -2);
+        swl.leftMargin = Ui.dp(12);
+        swl.rightMargin = Ui.dp(14);   // l'interruttore e' ingrandito: margine per non tagliarlo sul bordo
+        sw.setLayoutParams(swl);
+        LinearLayout row = listRow(icon, title, sub, sw);
+        row.setOnClickListener(v -> {
+            sw.setChecked(!sw.isChecked());
+            cb.on(sw.isChecked());
+        });
+        sheetBody.addView(row);
+    }
+
+    private interface Choice {
+        void on(int index);
+    }
+
+    private void choose(String title, String[] options, int selected, Runnable back, Choice cb) {
+        openSheet(title, back);
+        for (int i = 0; i < options.length; i++) {
+            final int k = i;
+            View check = i == selected ? Ui.icon(this, R.drawable.ic_check, t.text, 28) : null;
+            LinearLayout row = listRow(R.drawable.ic_check, options[i], null, check);
+            ((ImageView) row.getChildAt(0)).setColorFilter(0);
+            row.getChildAt(0).setVisibility(View.INVISIBLE);
+            row.setOnClickListener(v -> cb.on(k));
+            sheetBody.addView(row);
+        }
+    }
+
+    private void showMenu() {
+        openSheet(L.s(R.string.menu), null);
+        action(R.drawable.ic_plus, L.s(R.string.new_tab), null, () -> {
+            closeSheet();
+            newTab(null, null);
+            address.requestFocus();
+        });
+        action(R.drawable.ic_star, L.s(R.string.bookmarks), null, this::showBookmarks);
+        action(R.drawable.ic_history, L.s(R.string.history), null, this::showHistory);
+        if (tab.web != null && !TextUtils.isEmpty(tab.url)) {
+            toggle(R.drawable.ic_desktop, L.s(R.string.desktop_site), L.s(R.string.desktop_site_sub), tab.desktop, on -> {
+                tab.desktop = on;
+                applyDesktop(tab);
+                tab.web.reload();
+                closeSheet();
+            });
+        }
+        action(R.drawable.ic_gear, L.s(R.string.settings), null, this::showSettings);
+    }
+
+    private void showTabs() {
+        openSheet(L.f(R.string.tabs_title, tabs.size()), null);
+        action(R.drawable.ic_plus, L.s(R.string.new_tab), null, () -> {
+            closeSheet();
+            newTab(null, null);
+            address.requestFocus();
+        });
+        for (final Tab x : new ArrayList<>(tabs)) {
+            ImageView close = Ui.iconButton(this, R.drawable.ic_close, t, null);
+            String title = TextUtils.isEmpty(x.url) ? L.s(R.string.home_page)
+                    : TextUtils.isEmpty(x.title) ? displayUrl(x.url) : x.title;
+            LinearLayout row = listRow(x == tab ? R.drawable.ic_check : R.drawable.ic_globe, title,
+                    TextUtils.isEmpty(x.url) ? null : displayUrl(x.url), close);
+            if (x == tab) row.setBackground(Ui.touch(t.chip, t.track, 16));
+            close.setOnClickListener(v -> {
+                closeTab(x);
+                showTabs();
+            });
+            row.setOnClickListener(v -> {
+                closeSheet();
+                select(x);
+            });
+            sheetBody.addView(row);
+        }
+    }
+
+    private void showBookmarks() {
+        openSheet(L.s(R.string.bookmarks), this::showMenu);
+        if (data.bookmarks.isEmpty()) sheetBody.addView(note(L.s(R.string.no_bookmarks)));
+        for (final Data.Entry e : new ArrayList<>(data.bookmarks)) {
+            ImageView del = Ui.iconButton(this, R.drawable.ic_trash, t, null);
+            LinearLayout row = listRow(R.drawable.ic_star, e.title, displayUrl(e.url), del);
+            del.setOnClickListener(v -> {
+                data.removeBookmark(e);
+                showBookmarks();
+            });
+            row.setOnClickListener(v -> {
+                closeSheet();
+                load(tab, e.url);
+            });
+            sheetBody.addView(row);
+        }
+    }
+
+    private void showHistory() {
+        openSheet(L.s(R.string.history), this::showMenu);
+        if (data.history.isEmpty()) sheetBody.addView(note(L.s(R.string.no_history)));
+        else action(R.drawable.ic_trash, L.s(R.string.clear_history), null, () -> {
+            data.clearHistory();
+            showHistory();
+        });
+        java.text.DateFormat df = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT);
+        for (int i = 0; i < Math.min(100, data.history.size()); i++) {
+            final Data.Entry e = data.history.get(i);
+            LinearLayout row = listRow(R.drawable.ic_history, e.title, df.format(new java.util.Date(e.time)) + " · " + displayUrl(e.url), null);
+            row.setOnClickListener(v -> {
+                closeSheet();
+                load(tab, e.url);
+            });
+            sheetBody.addView(row);
+        }
+    }
+
+    private TextView note(String s) {
+        TextView v = Ui.text(this, s, 18, t.sub, false);
+        v.setPadding(Ui.dp(18), Ui.dp(18), Ui.dp(18), Ui.dp(18));
+        return v;
+    }
+
+    private void showSettings() {
+        openSheet(L.s(R.string.settings), this::showMenu);
+        int e = Math.max(0, Math.min(ENGINES.length - 1, prefs.getInt("engine", 0)));
+        action(R.drawable.ic_search, L.s(R.string.search_engine), ENGINES[e][0], () -> {
+            String[] names = new String[ENGINES.length];
+            for (int i = 0; i < names.length; i++) names[i] = ENGINES[i][0];
+            choose(L.s(R.string.search_engine), names, e, this::showSettings, k -> {
+                prefs.edit().putInt("engine", k).apply();
+                showSettings();
+            });
+        });
+        toggle(R.drawable.ic_shield, L.s(R.string.adblock), L.s(R.string.adblock_sub), prefs.getBoolean("adblock", true), on -> {
+            prefs.edit().putBoolean("adblock", on).apply();
+            if (tab.web != null) tab.web.reload();
+        });
+        toggle(R.drawable.ic_video, L.s(R.string.drive_pause), L.s(R.string.drive_pause_sub), prefs.getBoolean("drive_pause", true), on -> {
+            prefs.edit().putBoolean("drive_pause", on).apply();
+            if (on) drive.start();
+            else {
+                drive.stop();
+                for (Tab x : tabs) pauseVideos(x, false);
+            }
+        });
+        toggle(R.drawable.ic_desktop, L.s(R.string.desktop_default), L.s(R.string.desktop_default_sub),
+                prefs.getBoolean("desktop_default", false), on -> prefs.edit().putBoolean("desktop_default", on).apply());
+        toggle(R.drawable.ic_moon, L.s(R.string.dark_pages), L.s(R.string.dark_pages_sub), prefs.getBoolean("dark_pages", false), on -> {
+            prefs.edit().putBoolean("dark_pages", on).apply();
+            for (Tab x : tabs) applyDark(x);
+        });
+        int zoom = prefs.getInt("text_zoom", 115);
+        action(R.drawable.ic_text, L.s(R.string.text_size), zoom + "%", () -> {
+            String[] opts = new String[TEXT_ZOOM.length];
+            int sel = 0;
+            for (int i = 0; i < opts.length; i++) {
+                opts[i] = TEXT_ZOOM[i] + "%";
+                if (TEXT_ZOOM[i] == zoom) sel = i;
+            }
+            choose(L.s(R.string.text_size), opts, sel, this::showSettings, k -> {
+                prefs.edit().putInt("text_zoom", TEXT_ZOOM[k]).apply();
+                for (Tab x : tabs) if (x.web != null) x.web.getSettings().setTextZoom(TEXT_ZOOM[k]);
+                showSettings();
+            });
+        });
+        String[] themeKeys = {Theme.AUTO, Theme.DAY, Theme.NIGHT};
+        String[] themeNames = {L.s(R.string.theme_auto), L.s(R.string.theme_day), L.s(R.string.theme_night)};
+        int ts = java.util.Arrays.asList(themeKeys).indexOf(prefs.getString("theme", Theme.AUTO));
+        action(R.drawable.ic_moon, L.s(R.string.theme), themeNames[Math.max(0, ts)], () ->
+                choose(L.s(R.string.theme), themeNames, ts, this::showSettings, k -> {
+                    prefs.edit().putString("theme", themeKeys[k]).apply();
+                    t = Theme.resolve(this, prefs);
+                    build();
+                    for (Tab x : tabs) applyDark(x);
+                    showSettings();
+                }));
+        String lang = prefs.getString("lang", L.AUTO);
+        String[] langNames = new String[L.CODES.length + 1];
+        langNames[0] = L.s(R.string.lang_auto);
+        System.arraycopy(L.NAMES, 0, langNames, 1, L.NAMES.length);
+        int ls = L.AUTO.equals(lang) ? 0 : java.util.Arrays.asList(L.CODES).indexOf(lang) + 1;
+        action(R.drawable.ic_language, L.s(R.string.language), langNames[Math.max(0, ls)], () ->
+                choose(L.s(R.string.language), langNames, ls, this::showSettings, k -> {
+                    prefs.edit().putString("lang", k == 0 ? L.AUTO : L.CODES[k - 1]).apply();
+                    L.init(this, prefs.getString("lang", L.AUTO));
+                    build();
+                    showSettings();
+                }));
+
+        PackageInfo wv = WebViewUpdate.current(this);
+        boolean old = WebViewUpdate.needed(this);
+        String wvTxt = (wv == null ? "?" : wv.versionName) + (old ? " · " + L.s(R.string.engine_old) : "");
+        action(R.drawable.ic_engine, L.s(R.string.engine), wvTxt, () -> {
+            if (old) updateEngineNow();
+            else toast(L.s(R.string.engine_ok));
+        });
+        action(R.drawable.ic_trash, L.s(R.string.clear_data), L.s(R.string.clear_data_sub), () ->
+                new AlertDialog.Builder(this)
+                        .setMessage(L.s(R.string.clear_data_q))
+                        .setPositiveButton(L.s(R.string.remove), (d, w) -> {
+                            CookieManager.getInstance().removeAllCookies(null);
+                            WebStorage.getInstance().deleteAllData();
+                            for (Tab x : tabs) if (x.web != null) x.web.clearCache(true);
+                            data.clearHistory();
+                            toast(L.s(R.string.cleared));
+                        })
+                        .setNegativeButton(L.s(R.string.cancel), null)
+                        .show());
+        toggle(R.drawable.ic_shield, L.s(R.string.log_auto), L.s(R.string.log_auto_sub), prefs.getBoolean("send_logs", true), on -> {
+            prefs.edit().putBoolean("send_logs", on).apply();
+            Diag.line("log.invio", "automatico " + (on ? "acceso" : "spento") + " dall'utente");
+            if (!on) LogSend.clearQueue(this);
+        });
+        action(R.drawable.ic_send, L.s(R.string.log_send), L.s(R.string.log_send_sub), () -> {
+            showBanner(L.s(R.string.log_sending), 0);
+            LogSend.manual(this, r -> main.post(() -> {
+                if (isDestroyed() || r == LogSend.BUSY) return;   // app chiusa, o invio gia' in corso (doppio tocco)
+                showBanner(L.s(r == LogSend.OK ? R.string.log_sent
+                        : r == LogSend.QUEUED ? R.string.log_queued
+                        : r == LogSend.NOT_CONFIGURED ? R.string.log_not_configured
+                        : R.string.log_failed), 4000);
+            }));
+        });
+        action(R.drawable.ic_info, L.s(R.string.app_name) + " " + BuildInfo.VERSION, L.s(R.string.about_sub), () -> { });
+    }
+}

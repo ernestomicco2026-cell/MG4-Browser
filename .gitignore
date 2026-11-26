@@ -1,0 +1,14 @@
+build/
+*.class
+__pycache__/
+.env
+# strumenti scaricati da build.sh (non si versionano)
+tools/*.jar
+# chiavi e token: mai nel repository
+tools/app-key.txt
+tools/log-token.txt
+tools/log-relay.txt
+tools/*token*
+tools/*key*.txt
+*.jks
+*.keystore

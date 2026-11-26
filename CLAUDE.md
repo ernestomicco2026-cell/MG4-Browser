@@ -1,0 +1,70 @@
+# MG4 Browser — regole del progetto
+
+## Che cos'è
+- MG4 Browser (pacchetto `com.mg4.browser`) è un **browser unico** per l'infotainment MG4: SWI68, SWI69, SWI132,
+  SWI133 e DBI68 (riconosciuto come SWI68). Il modello si riconosce da solo (`Firmware.java`).
+- Al primo avvio aggiorna **Android System WebView** da 66 a 138 (l'ultima per Android 9). La WebView 138 sta **a pezzi
+  nel repository Store** (`extra/webview/`, 7 pezzi da 40 MB + `webview.json`) e si scarica dal Worker "store" con la
+  chiave dello Store (`tools/app-key.txt`). Non spostarla e non toccare il repository Store.
+- In `releases/latest.json`: `version`, `apk` (`releases/MG4Browser-<versione>.apk`), `size`, `sha256`, `notes`.
+
+## Come rispondere
+- Rispondere sempre in italiano, in modo semplice e leggibile.
+- Se manca qualcosa (un file, un APK, il firmware, uno strumento), fermarsi e chiederlo a Ernesto. Non inventare, niente
+  versioni di ripiego.
+
+## Git e GitHub
+- Niente va su GitHub (codice, APK, README, `releases/latest.json`) senza l'ok esplicito di Ernesto.
+  Prima si consegna l'APK da provare, poi, solo dopo l'ok, commit e push.
+- Messaggio di commit sempre `Aggiornamento`. Autore: `ernestomicco2026-cell <ernesto.micco@gmail.com>`.
+  I dettagli vanno solo nel changelog del README.
+- La Release su GitHub la crea da sola l'azione "Release automatica" (`.github/workflows/release-automatica.yml`)
+  quando su main arriva un `releases/latest.json` nuovo: **non crearla a mano**. L'azione controlla `size` e `sha256`.
+- Non toccare gli APK vecchi in `releases/` né le Release esistenti: restano tutti.
+
+## File segreti ed esclusi da git
+- `tools/android.jar`, `tools/d8.jar`, `tools/apksig.jar`, `tools/app-key.txt`, `tools/log-token.txt`,
+  `tools/log-relay.txt` e ogni chiave/token sono esclusi da git (vedi `.gitignore`): mai committarli, mai stamparli,
+  mai scriverli in file del repository.
+- La chiave dei log (`tools/log-token.txt` o `MG4_LOG_TOKEN`) e l'indirizzo del ponte (`tools/log-relay.txt` o
+  `MG4_LOG_RELAY`) servono SOLO a consegnare log al ponte Cloudflare: mai usarli per altro, mai verso api.github.com.
+- `keys/platform.p12` (alias `platform`, password `android`) è la chiave di piattaforma comune delle app MG4.
+
+## Log
+- Cartella nel repository privato `mg4-launcher-logs`: `BROWSER-<modello>/<id>/<aaaa-mm-gg>/<hh-mm-ss>-<motivo>.txt`
+  (modello SWI68/SWI69/SWI132/SWI133, UNK00 se non riconosciuto; id 8 esadecimali; motivo crash, render, webview,
+  manuale). Date sempre con `Locale.US`.
+- Mai nel log: indirizzi, domini, titoli, ricerche, testi scritti, cronologia, preferiti, cookie, dati dei moduli,
+  account, messaggi delle eccezioni. Solo dati tecnici e codici di errore.
+- Invio automatico al massimo ogni 10 minuti, spegnibile; "Invia log" a mano sempre.
+
+## Testi e grafica
+- Tutti i testi in 8 lingue (it, en, es, de, fr, pl, tr, pt) in `tools/i18n.py`: nessun testo scritto nel codice.
+- Palette MG4 fissa in `Theme.java` (fonte: Theme.java del launcher SWI68), niente colori nuovi senza chiedere.
+  Tema giorno/notte quello applicato dal launcher.
+- Nessun comando all'auto. Il browser va usato ad auto ferma; i video si fermano sopra gli 8 km/h.
+- MG4Dash e MG4 Control sono GPLv3: solo come spunto, senza copiarne il codice.
+
+## README
+- Changelog in italiano ("Versioni") e in inglese ("Changelog"), solo numeri di versione, niente date.
+
+## A ogni nuova versione
+- Alzare `VERSION_CODE` e `VERSION_NAME` in `version.properties`.
+- Copiare l'APK firmato in `releases/MG4Browser-<versione>.apk` e aggiornare `releases/latest.json`
+  (`version`, `apk`, `size`, `sha256` calcolati sull'APK finale, `notes` una frase in italiano).
+- Aggiornare changelog (IT + EN) e, se cambia la grafica, gli screenshot in `screenshots/`.
+- A ogni consegna (anche le prove) preparare `Occorrente-MG4Browser-<versione>.zip` con `Browser/Occorrente/`
+  (HANDOFF.md aggiornato, consegne/, sorgenti/, tools/LEGGIMI.txt, prompt/), senza chiavi dentro.
+
+## Come compilare
+```bash
+./build.sh
+```
+- Serve Java 17+ e Python 3, più `zip`, `unzip`, `curl`. La versione viene da `version.properties`.
+- Se mancano `tools/android.jar`, `tools/d8.jar` o `tools/apksig.jar`, `build.sh` li scarica da Google (platform-28_r06,
+  R8 8.5.35, apksig 8.5.2) e controlla lo SHA-256; se non ci riesce si ferma e dice quale file allegare.
+- `tools/app-key.txt` (chiave del Worker store, da `ProgettiMG4/mg4-store-app/tools`) è obbligatoria.
+  Senza chiave o indirizzo del ponte dei log compila lo stesso, ma avvisa che l'APK non invierà i log.
+  I sorgenti generati con le chiavi si cancellano subito dopo la compilazione.
+- Passaggi: testi (i18n.py) → aapt2 → javac (bytecode 8) → D8 → firma v1+v2 con `keys/platform.p12`.
+- L'APK esce in `build/MG4Browser-<versione>.apk`.

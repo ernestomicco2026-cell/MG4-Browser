@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- generato da tools/i18n.py -->
+<resources>
+    <string name="app_name" formatted="false">MG4 Browser</string>
+    <string name="address_hint" formatted="false">Pesquisar ou escrever um endereço</string>
+    <string name="setup_title" formatted="false">Atualizar o motor web</string>
+    <string name="setup_body" formatted="true">O motor que mostra as páginas web no carro é a versão %1$s, de 2018: muitos sites já não funcionam. O MG4 Browser instala a versão %2$s, a mais recente que funciona neste carro. A transferência tem cerca de 240 MB e faz-se uma só vez; com o carro parado e boa ligação demora poucos minutos.</string>
+    <string name="setup_go" formatted="false">Atualizar agora</string>
+    <string name="setup_later" formatted="false">Mais tarde</string>
+    <string name="setup_connecting" formatted="false">A ligar…</string>
+    <string name="setup_progress" formatted="true">A transferir: %1$d de %2$d MB</string>
+    <string name="setup_installing" formatted="false">A instalar… (pode demorar um minuto)</string>
+    <string name="setup_done" formatted="false">Feito. O navegador vai reiniciar. A partir do próximo arranque do carro o novo motor também usará menos memória.</string>
+    <string name="retry" formatted="false">Tentar de novo</string>
+    <string name="err_offline" formatted="false">Sem ligação ou ligação interrompida. Tenta de novo: a transferência continua onde parou.</string>
+    <string name="err_not_car" formatted="false">Este dispositivo não é reconhecido como um carro MG4.</string>
+    <string name="err_not_found" formatted="false">A atualização ainda não está disponível no servidor. Tenta mais tarde.</string>
+    <string name="err_space" formatted="false">Espaço insuficiente: são precisos cerca de 700 MB livres na memória do carro.</string>
+    <string name="err_generic" formatted="true">A atualização falhou (%1$s).</string>
+    <string name="bookmarks" formatted="false">Favoritos</string>
+    <string name="bookmark_added" formatted="false">Adicionado aos favoritos</string>
+    <string name="bookmark_removed" formatted="false">Removido dos favoritos</string>
+    <string name="no_bookmarks" formatted="false">Sem favoritos. Toca na estrela da barra para adicionar a página aberta.</string>
+    <string name="remove_bookmark_q" formatted="false">Remover dos favoritos?</string>
+    <string name="remove" formatted="false">Eliminar</string>
+    <string name="cancel" formatted="false">Cancelar</string>
+    <string name="recent" formatted="false">Visitados recentemente</string>
+    <string name="history" formatted="false">Histórico</string>
+    <string name="no_history" formatted="false">O histórico está vazio.</string>
+    <string name="clear_history" formatted="false">Limpar o histórico</string>
+    <string name="menu" formatted="false">Menu</string>
+    <string name="new_tab" formatted="false">Novo separador</string>
+    <string name="tabs_title" formatted="true">Separadores abertos: %1$d</string>
+    <string name="home_page" formatted="false">Página inicial</string>
+    <string name="desktop_site" formatted="false">Site para computador</string>
+    <string name="desktop_site_sub" formatted="false">Este separador pede aos sites a versão para computador</string>
+    <string name="desktop_default" formatted="false">Site para computador nos novos separadores</string>
+    <string name="desktop_default_sub" formatted="false">Útil no ecrã largo do carro</string>
+    <string name="settings" formatted="false">Definições</string>
+    <string name="search_engine" formatted="false">Motor de pesquisa</string>
+    <string name="adblock" formatted="false">Bloqueio de anúncios</string>
+    <string name="adblock_sub" formatted="false">Menos dados, menos memória, páginas mais rápidas</string>
+    <string name="drive_pause" formatted="false">Vídeos em pausa durante a condução</string>
+    <string name="drive_pause_sub" formatted="false">Acima de 8 km/h os vídeos param e não passam a ecrã inteiro</string>
+    <string name="drive_paused" formatted="false">Vídeo em pausa durante a condução</string>
+    <string name="dark_pages" formatted="false">Páginas escuras à noite</string>
+    <string name="dark_pages_sub" formatted="false">Com o tema noturno escurece os sites claros para não encandear</string>
+    <string name="text_size" formatted="false">Tamanho do texto</string>
+    <string name="theme" formatted="false">Tema</string>
+    <string name="theme_auto" formatted="false">Automático (como o launcher)</string>
+    <string name="theme_day" formatted="false">Dia</string>
+    <string name="theme_night" formatted="false">Noite</string>
+    <string name="language" formatted="false">Idioma</string>
+    <string name="lang_auto" formatted="false">Automático (idioma do carro)</string>
+    <string name="engine" formatted="false">Motor web</string>
+    <string name="engine_old" formatted="false">antigo, toca para atualizar</string>
+    <string name="engine_ok" formatted="false">O motor web já está atualizado.</string>
+    <string name="clear_data" formatted="false">Limpar dados de navegação</string>
+    <string name="clear_data_sub" formatted="false">Cookies, sessões iniciadas, cache e histórico</string>
+    <string name="clear_data_q" formatted="false">Apagar cookies, sessões, cache e histórico? Os favoritos mantêm-se.</string>
+    <string name="cleared" formatted="false">Dados apagados</string>
+    <string name="about_sub" formatted="false">Navegador para o infoentretenimento MG4</string>
+    <string name="allow" formatted="false">Permitir</string>
+    <string name="deny" formatted="false">Não permitir</string>
+    <string name="perm_location" formatted="true">%1$s quer saber a localização do carro.</string>
+    <string name="perm_mic" formatted="true">%1$s quer usar o microfone.</string>
+    <string name="downloading" formatted="true">A transferir %1$s</string>
+    <string name="not_available" formatted="false">Não disponível no carro</string>
+    <string name="speak_now" formatted="false">Fala agora…</string>
+    <string name="listening_done" formatted="false">Um momento…</string>
+    <string name="voice_nothing" formatted="false">Não percebi, tenta de novo</string>
+    <string name="voice_error" formatted="false">O reconhecimento de voz falhou</string>
+    <string name="voice_unavailable" formatted="false">Não há reconhecimento de voz disponível no carro</string>
+    <string name="log_auto" formatted="false">Enviar registos anónimos para corrigir problemas</string>
+    <string name="log_auto_sub" formatted="false">Só dados técnicos após um erro: nunca endereços, pesquisas ou textos</string>
+    <string name="log_send" formatted="false">Enviar registo</string>
+    <string name="log_send_sub" formatted="false">Envia já o diagnóstico ao programador</string>
+    <string name="log_sending" formatted="false">A enviar o registo…</string>
+    <string name="log_sent" formatted="false">Registo enviado</string>
+    <string name="log_queued" formatted="false">Registo não enviado agora: segue assim que houver ligação</string>
+    <string name="log_not_configured" formatted="false">Esta versão não pode enviar registos</string>
+    <string name="log_failed" formatted="false">Registo não enviado</string>
+    <string name="render_gone" formatted="false">A página fechou-se por um erro: a recarregar</string>
+    <string name="render_gone_stop" formatted="false">A página continua a fechar-se: volto à página inicial</string>
+</resources>

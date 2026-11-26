@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- generato da tools/i18n.py -->
+<resources>
+    <string name="app_name" formatted="false">MG4 Browser</string>
+    <string name="address_hint" formatted="false">Ara veya adres yaz</string>
+    <string name="setup_title" formatted="false">Web motorunu güncelle</string>
+    <string name="setup_body" formatted="true">Araçta web sayfalarını gösteren motor 2018\'den kalma %1$s sürümü: birçok site artık çalışmıyor. MG4 Browser bu araçta çalışan en yeni sürüm olan %2$s sürümünü yükler. İndirme yaklaşık 240 MB\'tır ve yalnızca bir kez yapılır; araç park halindeyken ve iyi bir bağlantıyla birkaç dakika sürer.</string>
+    <string name="setup_go" formatted="false">Şimdi güncelle</string>
+    <string name="setup_later" formatted="false">Daha sonra</string>
+    <string name="setup_connecting" formatted="false">Bağlanıyor…</string>
+    <string name="setup_progress" formatted="true">İndiriliyor: %1$d / %2$d MB</string>
+    <string name="setup_installing" formatted="false">Yükleniyor… (bir dakika sürebilir)</string>
+    <string name="setup_done" formatted="false">Tamamlandı. Tarayıcı yeniden başlıyor. Aracın bir sonraki çalıştırılmasından itibaren yeni motor daha az bellek de kullanacak.</string>
+    <string name="retry" formatted="false">Tekrar dene</string>
+    <string name="err_offline" formatted="false">Bağlantı yok veya kesildi. Tekrar dene: indirme kaldığı yerden devam eder.</string>
+    <string name="err_not_car" formatted="false">Bu cihaz bir MG4 aracı olarak tanınmadı.</string>
+    <string name="err_not_found" formatted="false">Güncelleme henüz sunucuda yok. Daha sonra tekrar dene.</string>
+    <string name="err_space" formatted="false">Yetersiz alan: araç belleğinde yaklaşık 700 MB boş alan gerekiyor.</string>
+    <string name="err_generic" formatted="true">Güncelleme başarısız (%1$s).</string>
+    <string name="bookmarks" formatted="false">Yer işaretleri</string>
+    <string name="bookmark_added" formatted="false">Yer işaretlerine eklendi</string>
+    <string name="bookmark_removed" formatted="false">Yer işaretlerinden kaldırıldı</string>
+    <string name="no_bookmarks" formatted="false">Yer işareti yok. Açık sayfayı eklemek için çubuktaki yıldıza dokun.</string>
+    <string name="remove_bookmark_q" formatted="false">Yer işaretlerinden kaldırılsın mı?</string>
+    <string name="remove" formatted="false">Sil</string>
+    <string name="cancel" formatted="false">İptal</string>
+    <string name="recent" formatted="false">Son ziyaret edilenler</string>
+    <string name="history" formatted="false">Geçmiş</string>
+    <string name="no_history" formatted="false">Geçmiş boş.</string>
+    <string name="clear_history" formatted="false">Geçmişi temizle</string>
+    <string name="menu" formatted="false">Menü</string>
+    <string name="new_tab" formatted="false">Yeni sekme</string>
+    <string name="tabs_title" formatted="true">Açık sekmeler: %1$d</string>
+    <string name="home_page" formatted="false">Ana sayfa</string>
+    <string name="desktop_site" formatted="false">Masaüstü sitesi</string>
+    <string name="desktop_site_sub" formatted="false">Bu sekme sitelerden bilgisayar sürümünü ister</string>
+    <string name="desktop_default" formatted="false">Yeni sekmelerde masaüstü sitesi</string>
+    <string name="desktop_default_sub" formatted="false">Aracın geniş ekranında kullanışlı</string>
+    <string name="settings" formatted="false">Ayarlar</string>
+    <string name="search_engine" formatted="false">Arama motoru</string>
+    <string name="adblock" formatted="false">Reklam engelleme</string>
+    <string name="adblock_sub" formatted="false">Daha az veri, daha az bellek, daha hızlı sayfalar</string>
+    <string name="drive_pause" formatted="false">Sürüş sırasında videoları duraklat</string>
+    <string name="drive_pause_sub" formatted="false">8 km/s üzerinde videolar durur ve tam ekrana geçmez</string>
+    <string name="drive_paused" formatted="false">Sürüş sırasında video duraklatıldı</string>
+    <string name="dark_pages" formatted="false">Gece koyu sayfalar</string>
+    <string name="dark_pages_sub" formatted="false">Gece temasında parlak siteler göz almasın diye koyulaştırılır</string>
+    <string name="text_size" formatted="false">Metin boyutu</string>
+    <string name="theme" formatted="false">Tema</string>
+    <string name="theme_auto" formatted="false">Otomatik (başlatıcı gibi)</string>
+    <string name="theme_day" formatted="false">Gündüz</string>
+    <string name="theme_night" formatted="false">Gece</string>
+    <string name="language" formatted="false">Dil</string>
+    <string name="lang_auto" formatted="false">Otomatik (araç dili)</string>
+    <string name="engine" formatted="false">Web motoru</string>
+    <string name="engine_old" formatted="false">eski, güncellemek için dokun</string>
+    <string name="engine_ok" formatted="false">Web motoru zaten güncel.</string>
+    <string name="clear_data" formatted="false">Tarama verilerini temizle</string>
+    <string name="clear_data_sub" formatted="false">Çerezler, site oturumları, önbellek ve geçmiş</string>
+    <string name="clear_data_q" formatted="false">Çerezler, oturumlar, önbellek ve geçmiş silinsin mi? Yer işaretleri kalır.</string>
+    <string name="cleared" formatted="false">Veriler temizlendi</string>
+    <string name="about_sub" formatted="false">MG4 bilgi-eğlence sistemi için tarayıcı</string>
+    <string name="allow" formatted="false">İzin ver</string>
+    <string name="deny" formatted="false">İzin verme</string>
+    <string name="perm_location" formatted="true">%1$s aracın konumunu öğrenmek istiyor.</string>
+    <string name="perm_mic" formatted="true">%1$s mikrofonu kullanmak istiyor.</string>
+    <string name="downloading" formatted="true">%1$s indiriliyor</string>
+    <string name="not_available" formatted="false">Araçta kullanılamıyor</string>
+    <string name="speak_now" formatted="false">Şimdi konuş…</string>
+    <string name="listening_done" formatted="false">Bir saniye…</string>
+    <string name="voice_nothing" formatted="false">Anlaşılmadı, tekrar dene</string>
+    <string name="voice_error" formatted="false">Ses tanıma başarısız</string>
+    <string name="voice_unavailable" formatted="false">Araçta kullanılabilir ses tanıma yok</string>
+    <string name="log_auto" formatted="false">Sorunları düzeltmek için anonim kayıt gönder</string>
+    <string name="log_auto_sub" formatted="false">Yalnızca hatadan sonra teknik veriler: asla adres, arama veya metin yok</string>
+    <string name="log_send" formatted="false">Kaydı gönder</string>
+    <string name="log_send_sub" formatted="false">Tanılamayı şimdi geliştiriciye gönder</string>
+    <string name="log_sending" formatted="false">Kayıt gönderiliyor…</string>
+    <string name="log_sent" formatted="false">Kayıt gönderildi</string>
+    <string name="log_queued" formatted="false">Kayıt şimdi gönderilmedi: bağlantı olunca gidecek</string>
+    <string name="log_not_configured" formatted="false">Bu sürüm kayıt gönderemez</string>
+    <string name="log_failed" formatted="false">Kayıt gönderilmedi</string>
+    <string name="render_gone" formatted="false">Sayfa bir hata nedeniyle kapandı: yeniden yükleniyor</string>
+    <string name="render_gone_stop" formatted="false">Sayfa kapanmaya devam ediyor: ana sayfaya dönülüyor</string>
+</resources>
