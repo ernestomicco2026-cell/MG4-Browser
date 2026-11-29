@@ -9,6 +9,8 @@
     <!-- installazione della WebView senza conferma (firma di piattaforma, come lo Store) -->
     <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- "Disinstalla" nelle impostazioni (finestra di sistema di Android) -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- ricerca a voce e siti che chiedono il microfono -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- posizione per i siti (meteo, mappe) e velocita' per mettere in pausa i video durante la guida -->

@@ -1,7 +1,7 @@
 {
-  "version": "0.2.0",
-  "apk": "releases/MG4Browser-0.2.0.apk",
-  "size": 137777,
-  "sha256": "a0072f86e43357f9186a9c676ff8021ac1a9e356298a72eda86aa9ec5a1d072c",
-  "notes": "Log automatici in caso di problemi (anonimi, si possono spegnere) e pagine che si ricaricano da sole se il motore web si chiude."
+  "version": "0.3.0",
+  "apk": "releases/MG4Browser-0.3.0.apk",
+  "size": 211505,
+  "sha256": "6b491423550016b1407b1ffdc2047042005078ece626a4c3312b04fdc291cd57",
+  "notes": "Impostazioni nuove come nelle altre app MG4, pagina iniziale modificabile, pagine scure vere e blocco pubblicità aggiornabile."
 }

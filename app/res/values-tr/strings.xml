@@ -21,7 +21,6 @@
     <string name="bookmark_added" formatted="false">Yer işaretlerine eklendi</string>
     <string name="bookmark_removed" formatted="false">Yer işaretlerinden kaldırıldı</string>
     <string name="no_bookmarks" formatted="false">Yer işareti yok. Açık sayfayı eklemek için çubuktaki yıldıza dokun.</string>
-    <string name="remove_bookmark_q" formatted="false">Yer işaretlerinden kaldırılsın mı?</string>
     <string name="remove" formatted="false">Sil</string>
     <string name="cancel" formatted="false">İptal</string>
     <string name="recent" formatted="false">Son ziyaret edilenler</string>
@@ -53,13 +52,11 @@
     <string name="language" formatted="false">Dil</string>
     <string name="lang_auto" formatted="false">Otomatik (araç dili)</string>
     <string name="engine" formatted="false">Web motoru</string>
-    <string name="engine_old" formatted="false">eski, güncellemek için dokun</string>
     <string name="engine_ok" formatted="false">Web motoru zaten güncel.</string>
     <string name="clear_data" formatted="false">Tarama verilerini temizle</string>
     <string name="clear_data_sub" formatted="false">Çerezler, site oturumları, önbellek ve geçmiş</string>
     <string name="clear_data_q" formatted="false">Çerezler, oturumlar, önbellek ve geçmiş silinsin mi? Yer işaretleri kalır.</string>
     <string name="cleared" formatted="false">Veriler temizlendi</string>
-    <string name="about_sub" formatted="false">MG4 bilgi-eğlence sistemi için tarayıcı</string>
     <string name="allow" formatted="false">İzin ver</string>
     <string name="deny" formatted="false">İzin verme</string>
     <string name="perm_location" formatted="true">%1$s aracın konumunu öğrenmek istiyor.</string>
@@ -82,4 +79,56 @@
     <string name="log_failed" formatted="false">Kayıt gönderilmedi</string>
     <string name="render_gone" formatted="false">Sayfa bir hata nedeniyle kapandı: yeniden yükleniyor</string>
     <string name="render_gone_stop" formatted="false">Sayfa kapanmaya devam ediyor: ana sayfaya dönülüyor</string>
+    <string name="sec_nav" formatted="false">Gezinme</string>
+    <string name="sec_nav_sub" formatted="false">Arama, sekmeler ve siteler</string>
+    <string name="sec_privacy" formatted="false">Gizlilik</string>
+    <string name="sec_privacy_sub" formatted="false">Reklamlar, geçmiş ve veriler</string>
+    <string name="sec_video" formatted="false">Video ve ekran</string>
+    <string name="sec_video_sub" formatted="false">Sürüşte video, metin, koyu sayfalar</string>
+    <string name="sec_engine" formatted="false">Web motoru</string>
+    <string name="sec_engine_sub" formatted="false">Sürüm ve güncelleme</string>
+    <string name="sec_look" formatted="false">Görünüm ve dil</string>
+    <string name="sec_look_sub" formatted="false">Gündüz/gece teması ve dil</string>
+    <string name="sec_system" formatted="false">Sistem</string>
+    <string name="sec_system_sub" formatted="false">Kayıtlar, bilgi, kaldır</string>
+    <string name="grp_search" formatted="false">Arama</string>
+    <string name="grp_tabs" formatted="false">Sekmeler</string>
+    <string name="grp_data" formatted="false">Tarama verileri</string>
+    <string name="grp_video" formatted="false">Video</string>
+    <string name="grp_screen" formatted="false">Sayfalar</string>
+    <string name="grp_engine_features" formatted="false">Motor özellikleri</string>
+    <string name="grp_logs" formatted="false">Kayıtlar ve tanılama</string>
+    <string name="grp_info" formatted="false">Bilgi</string>
+    <string name="adblock_count_repo" formatted="true">%1$d alan adı · liste depodan güncellendi</string>
+    <string name="adblock_count_app" formatted="true">%1$d alan adı · uygulama listesi</string>
+    <string name="clear_history_sub" formatted="false">Ziyaret edilen sayfaları siler. Yer işaretleri kalır.</string>
+    <string name="dark_pages_native_sub" formatted="false">Gece temasında web motorunun koyu modunu kullanır: koyu teması olan siteler kendi temasını kullanır</string>
+    <string name="engine_active" formatted="false">Etkin sürüm</string>
+    <string name="engine_update" formatted="false">Web motorunu güncelle</string>
+    <string name="engine_update_sub" formatted="false">138 sürümünü yükler, yaklaşık 240 MB, yalnızca bir kez. En iyisi araç park halindeyken.</string>
+    <string name="engine_state" formatted="false">Durum</string>
+    <string name="engine_ok_short" formatted="false">Güncel: bu araç için en yeni sürüm</string>
+    <string name="engine_dark" formatted="false">Yerel koyu sayfalar</string>
+    <string name="engine_app_header" formatted="false">Sitelere tarayıcı gibi giriş</string>
+    <string name="engine_header_hidden" formatted="false">Evet (uygulama adı gönderilmez)</string>
+    <string name="yes" formatted="false">Evet</string>
+    <string name="no" formatted="false">Hayır</string>
+    <string name="lang_auto_short" formatted="false">Otomatik</string>
+    <string name="log_send_btn" formatted="false">Gönder</string>
+    <string name="version_n" formatted="true">Sürüm %1$s</string>
+    <string name="about_model" formatted="false">Algılanan araç yazılımı</string>
+    <string name="uninstall" formatted="false">Kaldır</string>
+    <string name="uninstall_sub" formatted="false">MG4 Browser\'ı araçtan kaldırır. Güncellenen web motoru yüklü kalır.</string>
+    <string name="uninstall_q" formatted="false">MG4 Browser kaldırılsın mı? Yer işaretleri ve geçmiş silinir. Güncellenen web motoru yüklü kalır.</string>
+    <string name="tile_add" formatted="false">Ekle</string>
+    <string name="tile_add_title" formatted="false">Site ekle</string>
+    <string name="tile_rename" formatted="false">Yeniden adlandır</string>
+    <string name="tile_left" formatted="false">Sola taşı</string>
+    <string name="tile_right" formatted="false">Sağa taşı</string>
+    <string name="tile_delete" formatted="false">Ana sayfadan kaldır</string>
+    <string name="tile_name" formatted="false">Ad</string>
+    <string name="tile_address" formatted="false">Adres (ör. hurriyet.com.tr)</string>
+    <string name="save" formatted="false">Kaydet</string>
+    <string name="tile_bad_address" formatted="false">Bir adres yaz, örneğin hurriyet.com.tr</string>
+    <string name="tile_exists" formatted="false">Bu site zaten ana sayfada</string>
 </resources>

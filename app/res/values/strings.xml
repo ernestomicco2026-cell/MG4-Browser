@@ -21,7 +21,6 @@
     <string name="bookmark_added" formatted="false">Added to bookmarks</string>
     <string name="bookmark_removed" formatted="false">Removed from bookmarks</string>
     <string name="no_bookmarks" formatted="false">No bookmarks. Tap the star in the bar to add the open page.</string>
-    <string name="remove_bookmark_q" formatted="false">Remove from bookmarks?</string>
     <string name="remove" formatted="false">Delete</string>
     <string name="cancel" formatted="false">Cancel</string>
     <string name="recent" formatted="false">Recently visited</string>
@@ -53,13 +52,11 @@
     <string name="language" formatted="false">Language</string>
     <string name="lang_auto" formatted="false">Automatic (car language)</string>
     <string name="engine" formatted="false">Web engine</string>
-    <string name="engine_old" formatted="false">old, tap to update</string>
     <string name="engine_ok" formatted="false">The web engine is already up to date.</string>
     <string name="clear_data" formatted="false">Clear browsing data</string>
     <string name="clear_data_sub" formatted="false">Cookies, site logins, cache and history</string>
     <string name="clear_data_q" formatted="false">Delete cookies, site logins, cache and history? Bookmarks are kept.</string>
     <string name="cleared" formatted="false">Data cleared</string>
-    <string name="about_sub" formatted="false">Browser for the MG4 infotainment</string>
     <string name="allow" formatted="false">Allow</string>
     <string name="deny" formatted="false">Don\'t allow</string>
     <string name="perm_location" formatted="true">%1$s wants to know the car\'s location.</string>
@@ -82,4 +79,56 @@
     <string name="log_failed" formatted="false">Log not sent</string>
     <string name="render_gone" formatted="false">The page closed because of an error: reloading it</string>
     <string name="render_gone_stop" formatted="false">The page keeps closing: back to the home page</string>
+    <string name="sec_nav" formatted="false">Browsing</string>
+    <string name="sec_nav_sub" formatted="false">Search, tabs and websites</string>
+    <string name="sec_privacy" formatted="false">Privacy</string>
+    <string name="sec_privacy_sub" formatted="false">Ads, history and data</string>
+    <string name="sec_video" formatted="false">Video and screen</string>
+    <string name="sec_video_sub" formatted="false">Video while driving, text, dark pages</string>
+    <string name="sec_engine" formatted="false">Web engine</string>
+    <string name="sec_engine_sub" formatted="false">Version and update</string>
+    <string name="sec_look" formatted="false">Appearance and language</string>
+    <string name="sec_look_sub" formatted="false">Day/night theme and language</string>
+    <string name="sec_system" formatted="false">System</string>
+    <string name="sec_system_sub" formatted="false">Logs, information, uninstall</string>
+    <string name="grp_search" formatted="false">Search</string>
+    <string name="grp_tabs" formatted="false">Tabs</string>
+    <string name="grp_data" formatted="false">Browsing data</string>
+    <string name="grp_video" formatted="false">Video</string>
+    <string name="grp_screen" formatted="false">Pages</string>
+    <string name="grp_engine_features" formatted="false">Engine features</string>
+    <string name="grp_logs" formatted="false">Logs and diagnostics</string>
+    <string name="grp_info" formatted="false">Information</string>
+    <string name="adblock_count_repo" formatted="true">%1$d domains · list updated from the repository</string>
+    <string name="adblock_count_app" formatted="true">%1$d domains · built-in list</string>
+    <string name="clear_history_sub" formatted="false">Removes visited pages. Bookmarks are kept.</string>
+    <string name="dark_pages_native_sub" formatted="false">With the night theme it uses the web engine\'s dark mode: sites with a dark theme use their own</string>
+    <string name="engine_active" formatted="false">Active version</string>
+    <string name="engine_update" formatted="false">Update the web engine</string>
+    <string name="engine_update_sub" formatted="false">Installs version 138, about 240 MB, only once. Best with the car parked.</string>
+    <string name="engine_state" formatted="false">Status</string>
+    <string name="engine_ok_short" formatted="false">Up to date: the newest version for this car</string>
+    <string name="engine_dark" formatted="false">Native dark pages</string>
+    <string name="engine_app_header" formatted="false">Sign-in to websites as a browser</string>
+    <string name="engine_header_hidden" formatted="false">Yes (app name not sent)</string>
+    <string name="yes" formatted="false">Yes</string>
+    <string name="no" formatted="false">No</string>
+    <string name="lang_auto_short" formatted="false">Automatic</string>
+    <string name="log_send_btn" formatted="false">Send</string>
+    <string name="version_n" formatted="true">Version %1$s</string>
+    <string name="about_model" formatted="false">Detected car software</string>
+    <string name="uninstall" formatted="false">Uninstall</string>
+    <string name="uninstall_sub" formatted="false">Removes MG4 Browser from the car. The updated web engine stays installed.</string>
+    <string name="uninstall_q" formatted="false">Uninstall MG4 Browser? Bookmarks and history are deleted. The updated web engine stays installed.</string>
+    <string name="tile_add" formatted="false">Add</string>
+    <string name="tile_add_title" formatted="false">Add a website</string>
+    <string name="tile_rename" formatted="false">Rename</string>
+    <string name="tile_left" formatted="false">Move left</string>
+    <string name="tile_right" formatted="false">Move right</string>
+    <string name="tile_delete" formatted="false">Remove from the home page</string>
+    <string name="tile_name" formatted="false">Name</string>
+    <string name="tile_address" formatted="false">Address (e.g. bbc.com)</string>
+    <string name="save" formatted="false">Save</string>
+    <string name="tile_bad_address" formatted="false">Type an address, for example bbc.com</string>
+    <string name="tile_exists" formatted="false">This website is already on the home page</string>
 </resources>

@@ -4,7 +4,7 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlarmManager;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.app.DownloadManager;
 import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
@@ -36,6 +36,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
@@ -111,6 +112,7 @@ public class BrowserActivity extends Activity {
     private final List<Tab> tabs = new ArrayList<>();
     private Tab tab;
     private long lastRenderGone;
+    private boolean featuresLogged;
 
     private SharedPreferences prefs;
     private Theme t;
@@ -160,6 +162,7 @@ public class BrowserActivity extends Activity {
     private void startupLog() {
         PackageInfo wv = WebViewUpdate.current(this);
         String wvTxt = wv == null ? "non trovata" : wv.packageName + " " + wv.versionName;
+        AdBlock.start(this);
         Diag.line("browser.avvio", BuildInfo.VERSION + " · " + Firmware.logModel(this) + " · webview " + wvTxt
                 + " · blocco pubblicità " + AdBlock.size() + " domini");
         if (prefs.getBoolean("webview_just_installed", false)) {
@@ -206,7 +209,7 @@ public class BrowserActivity extends Activity {
         public void run() {
             if (!webReady || isFinishing()) return;
             Theme now = Theme.resolve(BrowserActivity.this, prefs);
-            if (now.day != t.day && customView == null && sheet.getVisibility() != View.VISIBLE && !address.hasFocus()) {
+            if (now.day != t.day && customView == null && sheet.getVisibility() != View.VISIBLE && !settingsOpen() && !address.hasFocus()) {
                 t = now;
                 build();
                 for (Tab x : tabs) applyDark(x);
@@ -248,7 +251,7 @@ public class BrowserActivity extends Activity {
         boolean langChanged = !before.equals(L.s(R.string.address_hint));
         Theme now = Theme.resolve(this, prefs);
         if (now.day == t.day && !langChanged) return;
-        if (customView != null || sheet.getVisibility() == View.VISIBLE || address.hasFocus()) return;   // ci pensa themeCheck
+        if (customView != null || sheet.getVisibility() == View.VISIBLE || settingsOpen() || address.hasFocus()) return;   // ci pensa themeCheck
         t = now;
         build();
         for (Tab x : tabs) applyDark(x);
@@ -286,6 +289,8 @@ public class BrowserActivity extends Activity {
             exitFullscreen();
         } else if (sheet.getVisibility() == View.VISIBLE) {
             closeSheet();
+        } else if (settingsOpen()) {
+            closeSettings();
         } else if (address.hasFocus()) {
             unfocus();
         } else if (tab.web != null && home.getVisibility() != View.VISIBLE && tab.web.canGoBack()) {
@@ -509,6 +514,8 @@ public class BrowserActivity extends Activity {
             if ((vis & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0) main.postDelayed(this::goFullscreen, 2500);
         });
         goFullscreen();
+        // ricostruzione: se la scheda mostrava la pagina iniziale, deve restare li' (non tornare al sito aperto prima)
+        final boolean wasHome = home != null && home.getVisibility() == View.VISIBLE;
         if (content != null) {   // ricostruzione (tema o lingua): le WebView restano, si spostano nel nuovo contenitore
             for (Tab x : tabs) if (x.web != null && x.web.getParent() != null) ((ViewGroup) x.web.getParent()).removeView(x.web);
             if (customView != null) exitFullscreen();
@@ -671,7 +678,14 @@ public class BrowserActivity extends Activity {
             });
         }
         for (Tab x : tabs) if (x.web != null) x.web.setBackgroundColor(t.bg);
-        if (tab != null) select(tab);
+        if (tab != null) {
+            select(tab);
+            if (wasHome) showHome();
+        }
+        if (settingsSection >= 0) {
+            settings = null;
+            openSettings(settingsSection);
+        }
     }
 
     private TextView button(String label, boolean primary) {
@@ -926,6 +940,12 @@ public class BrowserActivity extends Activity {
             grid.addView(tile(e));
             n++;
         }
+        if (n % perRow == 0) {   // riquadro "Aggiungi" in fondo
+            grid = Ui.row(this);
+            grid.setGravity(Gravity.START);
+            box.addView(grid);
+        }
+        grid.addView(addTile());
         if (marks.isEmpty()) box.addView(Ui.text(this, L.s(R.string.no_bookmarks), 18, t.sub, false));
 
         if (!data.history.isEmpty()) {
@@ -982,18 +1002,125 @@ public class BrowserActivity extends Activity {
         c.addView(name, new LinearLayout.LayoutParams(-1, -2));
         c.setOnClickListener(v -> load(tab, e.url));
         c.setOnLongClickListener(v -> {
-            new AlertDialog.Builder(this)
-                    .setTitle(e.title)
-                    .setMessage(L.s(R.string.remove_bookmark_q))
-                    .setPositiveButton(L.s(R.string.remove), (d, w) -> {
-                        data.removeBookmark(e);
-                        fillHome();
-                    })
-                    .setNegativeButton(L.s(R.string.cancel), null)
-                    .show();
+            editTile(e);
             return true;
         });
         return c;
+    }
+
+    /** Riquadro "Aggiungi": un sito scritto a mano nella pagina iniziale. */
+    private View addTile() {
+        LinearLayout c = Ui.column(this);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.setPadding(Ui.dp(8), Ui.dp(18), Ui.dp(8), Ui.dp(14));
+        c.setBackground(Ui.touch(t.bg, t.track, 22));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(232), Ui.dp(158));
+        lp.rightMargin = Ui.dp(14);
+        lp.bottomMargin = Ui.dp(14);
+        c.setLayoutParams(lp);
+        FrameLayout badge = new FrameLayout(this);
+        badge.setBackground(Ui.stroke(0, t.sub, 34));
+        ImageView plus = Ui.icon(this, R.drawable.ic_plus, t.sub, 30);
+        badge.addView(plus, new FrameLayout.LayoutParams(Ui.dp(30), Ui.dp(30), Gravity.CENTER));
+        c.addView(badge, new LinearLayout.LayoutParams(Ui.dp(68), Ui.dp(68)));
+        TextView name = Ui.text(this, L.s(R.string.tile_add), 17, t.sub, false);
+        name.setGravity(Gravity.CENTER);
+        name.setPadding(0, Ui.dp(14), 0, 0);
+        c.addView(name, new LinearLayout.LayoutParams(-1, -2));
+        c.setOnClickListener(v -> tileForm(null));
+        return c;
+    }
+
+    /** Pressione lunga su un riquadro: rinomina, sposta, elimina. */
+    private void editTile(Data.Entry e) {
+        openSheet(e.title, null);
+        int i = data.bookmarks.indexOf(e), last = data.bookmarks.size() - 1;
+        action(R.drawable.ic_text, L.s(R.string.tile_rename), displayUrl(e.url), () -> tileForm(e));
+        if (i > 0) action(R.drawable.ic_back, L.s(R.string.tile_left), null, () -> {
+            data.moveBookmark(e, -1);
+            closeSheet();
+            fillHome();
+        });
+        if (i >= 0 && i < last) action(R.drawable.ic_forward, L.s(R.string.tile_right), null, () -> {
+            data.moveBookmark(e, 1);
+            closeSheet();
+            fillHome();
+        });
+        LinearLayout del = listRow(R.drawable.ic_trash, L.s(R.string.tile_delete), null, null);
+        ((ImageView) del.getChildAt(0)).setColorFilter(Theme.DANGER);
+        ((TextView) ((LinearLayout) del.getChildAt(1)).getChildAt(0)).setTextColor(Theme.DANGER);
+        del.setOnClickListener(v -> {
+            data.removeBookmark(e);
+            closeSheet();
+            fillHome();
+        });
+        sheetBody.addView(del);
+    }
+
+    /** Modulo nome + indirizzo: e == null aggiunge un riquadro, altrimenti lo rinomina. */
+    private void tileForm(Data.Entry e) {
+        openSheet(L.s(e == null ? R.string.tile_add_title : R.string.tile_rename), e == null ? null : () -> editTile(e));
+        final EditText name = field(L.s(R.string.tile_name), e == null ? "" : e.title, false);
+        final EditText addr = e == null ? field(L.s(R.string.tile_address), "", true) : null;
+        TextView save = button(L.s(R.string.save), true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.topMargin = Ui.dp(22);
+        lp.leftMargin = Ui.dp(8);
+        sheetBody.addView(save, lp);
+        save.setOnClickListener(v -> {
+            String n = name.getText().toString().trim();
+            if (e != null) {
+                if (!n.isEmpty()) data.renameBookmark(e, n);
+            } else {
+                String u = siteUrl(addr.getText().toString());
+                if (u == null) {
+                    toast(L.s(R.string.tile_bad_address));
+                    return;
+                }
+                if (n.isEmpty()) {
+                    String host = Uri.parse(u).getHost();
+                    n = host == null ? u : host.replaceFirst("^www\\.", "");
+                }
+                if (!data.addBookmark(n, u)) toast(L.s(R.string.tile_exists));
+            }
+            hideKeyboardOf(name);
+            closeSheet();
+            fillHome();
+        });
+        name.requestFocus();
+    }
+
+    /** Indirizzo di un sito scritto a mano (non una ricerca): null se non sembra un indirizzo. */
+    private static String siteUrl(String s) {
+        s = s.trim();
+        if (s.isEmpty() || s.contains(" ")) return null;
+        if (!s.matches("(?i)^https?://.*")) s = "https://" + s;
+        Uri u = Uri.parse(s);
+        return u.getHost() != null && u.getHost().contains(".") ? s : null;
+    }
+
+    private EditText field(String hint, String value, boolean uri) {
+        TextView label = Ui.text(this, hint, 16, t.sub, false);
+        label.setPadding(Ui.dp(10), Ui.dp(16), 0, Ui.dp(8));
+        sheetBody.addView(label);
+        EditText f = new EditText(this);
+        f.setSingleLine(true);
+        f.setText(value);
+        f.setSelectAllOnFocus(true);
+        f.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        f.setTextColor(t.text);
+        f.setHintTextColor(t.sub);
+        f.setBackground(Ui.round(t.chip, 16));
+        f.setPadding(Ui.dp(18), Ui.dp(14), Ui.dp(18), Ui.dp(14));
+        f.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_ACTION_DONE);
+        if (uri) f.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        sheetBody.addView(f, new LinearLayout.LayoutParams(-1, -2));
+        return f;
+    }
+
+    private void hideKeyboardOf(View v) {
+        InputMethodManager im = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (im != null) im.hideSoftInputFromWindow(v.getWindowToken(), 0);
     }
 
     private File favFile(String url) {
@@ -1055,7 +1182,14 @@ public class BrowserActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setTextZoom(prefs.getInt("text_zoom", 115));
         applyDesktop(x);
+        boolean hidden = WebFeatures.hideRequestedWith(s);   // l'accesso a Google rifiuta le app che si presentano come tali
+        if (!featuresLogged) {
+            featuresLogged = true;
+            Diag.line("browser.motore", "scuro nativo " + (WebFeatures.nativeDark() ? "sì" : "no (ripiego CSS)")
+                    + " · intestazione X-Requested-With " + (hidden ? "tolta" : "non si può togliere"));
+        }
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
+        applyDark(x);   // prima del caricamento: niente lampo bianco di notte
         w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true);
 
         w.setWebViewClient(new WebViewClient() {
@@ -1293,12 +1427,57 @@ public class BrowserActivity extends Activity {
     }
 
     private void ask(String msg, Answer a) {
-        new AlertDialog.Builder(this)
-                .setMessage(msg)
-                .setPositiveButton(L.s(R.string.allow), (d, w) -> a.on(true))
-                .setNegativeButton(L.s(R.string.deny), (d, w) -> a.on(false))
-                .setOnCancelListener(d -> a.on(false))
-                .show();
+        confirm(msg, L.s(R.string.allow), L.s(R.string.deny), false, a);
+    }
+
+    /** Domanda si'/no nei colori MG4 (al posto del dialogo di sistema). Indietro o tocco fuori = no. */
+    private void confirm(String msg, String yes, String no, boolean danger, Answer a) {
+        final Dialog d = new Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        final boolean[] done = {false};
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(Ui.round(t.panel, 28));
+        box.setPadding(Ui.dp(36), Ui.dp(32), Ui.dp(36), Ui.dp(28));
+        TextView m = Ui.text(this, msg, 20, t.text, false);
+        m.setLineSpacing(0, 1.15f);
+        box.addView(m, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.END);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+        rp.topMargin = Ui.dp(28);
+        box.addView(row, rp);
+        TextView bNo = button(no, false);
+        TextView bYes = Ui.text(this, yes, 20, danger ? 0xFFFFFFFF : t.onText, true);
+        bYes.setGravity(Gravity.CENTER);
+        bYes.setMinWidth(Ui.dp(220));
+        bYes.setPadding(Ui.dp(32), Ui.dp(18), Ui.dp(32), Ui.dp(18));
+        bYes.setBackground(Ui.touch(danger ? Theme.DANGER : t.text, t.track, 30));
+        row.addView(bNo);
+        LinearLayout.LayoutParams yp = new LinearLayout.LayoutParams(-2, -2);
+        yp.leftMargin = Ui.dp(14);
+        row.addView(bYes, yp);
+        bNo.setOnClickListener(v -> d.cancel());
+        bYes.setOnClickListener(v -> {
+            done[0] = true;
+            d.dismiss();
+            a.on(true);
+        });
+        d.setOnCancelListener(x -> {
+            if (!done[0]) a.on(false);
+        });
+        d.setContentView(box);
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            w.setLayout(Ui.dp(760), ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setDimAmount(0.6f);
+            // senza fuoco mentre si apre, cosi' le barre di sistema restano nascoste (schermo intero dell'auto)
+            w.setFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+            w.getDecorView().setSystemUiVisibility(getWindow().getDecorView().getSystemUiVisibility());
+        }
+        d.show();
+        if (w != null) w.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
     }
 
     private void exitFullscreen() {
@@ -1369,14 +1548,22 @@ public class BrowserActivity extends Activity {
 
     private static final String DARK_ON = "(function(){var s=document.getElementById('mg4-dark');if(!s){s=document.createElement('style');"
             + "s.id='mg4-dark';(document.head||document.documentElement).appendChild(s);}"
-            + "s.textContent='html{filter:invert(.9) hue-rotate(180deg)!important;background:#fff!important;min-height:100%!important}"
+            + "s.textContent='html{filter:invert(.9) hue-rotate(180deg)!important;background:#0a0b0d!important;min-height:100%!important}"
             + "img,video,picture,canvas,iframe,embed,object,[style*=\"background-image\"]{filter:invert(1) hue-rotate(180deg)!important}';})()";
     private static final String DARK_OFF = "(function(){var s=document.getElementById('mg4-dark');if(s)s.remove();})()";
 
+    /**
+     * Pagine scure di notte: con la WebView 138 lo scuro vero del motore (i siti con un tema scuro usano il loro);
+     * con la WebView 66 il ripiego, un filtro CSS che inverte i colori.
+     */
     private void applyDark(Tab x) {
         if (x.web == null) return;
         boolean on = !t.day && prefs.getBoolean("dark_pages", false);
-        x.web.evaluateJavascript(on ? DARK_ON : DARK_OFF, null);
+        if (WebFeatures.setDark(x.web.getSettings(), on)) {
+            x.web.evaluateJavascript(DARK_OFF, null);   // se prima c'era il ripiego, lo tolgo
+        } else {
+            x.web.evaluateJavascript(on ? DARK_ON : DARK_OFF, null);
+        }
     }
 
     // ---------------------------------------------------------------- guida: video in pausa
@@ -1550,23 +1737,6 @@ public class BrowserActivity extends Activity {
         sheetBody.addView(row);
     }
 
-    private interface Choice {
-        void on(int index);
-    }
-
-    private void choose(String title, String[] options, int selected, Runnable back, Choice cb) {
-        openSheet(title, back);
-        for (int i = 0; i < options.length; i++) {
-            final int k = i;
-            View check = i == selected ? Ui.icon(this, R.drawable.ic_check, t.text, 28) : null;
-            LinearLayout row = listRow(R.drawable.ic_check, options[i], null, check);
-            ((ImageView) row.getChildAt(0)).setColorFilter(0);
-            row.getChildAt(0).setVisibility(View.INVISIBLE);
-            row.setOnClickListener(v -> cb.on(k));
-            sheetBody.addView(row);
-        }
-    }
-
     private void showMenu() {
         openSheet(L.s(R.string.menu), null);
         action(R.drawable.ic_plus, L.s(R.string.new_tab), null, () -> {
@@ -1656,22 +1826,312 @@ public class BrowserActivity extends Activity {
         return v;
     }
 
+    // ---------------------------------------------------------------- impostazioni (modello comune delle app MG4)
+
+    /** Sezioni: Navigazione, Privacy, Video e schermo, Motore web, Aspetto e lingua, Sistema. */
+    private static final int SEC_NAV = 0, SEC_PRIVACY = 1, SEC_VIDEO = 2, SEC_ENGINE = 3, SEC_LOOK = 4, SEC_SYSTEM = 5;
+    private static final int[][] SECTIONS = {
+            {R.string.sec_nav, R.string.sec_nav_sub}, {R.string.sec_privacy, R.string.sec_privacy_sub},
+            {R.string.sec_video, R.string.sec_video_sub}, {R.string.sec_engine, R.string.sec_engine_sub},
+            {R.string.sec_look, R.string.sec_look_sub}, {R.string.sec_system, R.string.sec_system_sub},
+    };
+
+    private FrameLayout settings;
+    private LinearLayout settingsMenu, settingsBody;
+    private ScrollView settingsScroll;
+    private int settingsSection = -1;
+
+    private boolean settingsOpen() {
+        return settings != null && settings.getVisibility() == View.VISIBLE;
+    }
+
+    /**
+     * Impostazioni a schermo intero: a sinistra le sezioni (nome + una riga di spiegazione) con la versione in fondo,
+     * a destra le voci raggruppate in riquadri; interruttori sempre a destra, scelte come bottoni affiancati.
+     */
     private void showSettings() {
-        openSheet(L.s(R.string.settings), this::showMenu);
-        int e = Math.max(0, Math.min(ENGINES.length - 1, prefs.getInt("engine", 0)));
-        action(R.drawable.ic_search, L.s(R.string.search_engine), ENGINES[e][0], () -> {
-            String[] names = new String[ENGINES.length];
-            for (int i = 0; i < names.length; i++) names[i] = ENGINES[i][0];
-            choose(L.s(R.string.search_engine), names, e, this::showSettings, k -> {
-                prefs.edit().putInt("engine", k).apply();
-                showSettings();
-            });
+        closeSheet();
+        unfocus();
+        openSettings(settingsSection < 0 ? SEC_NAV : settingsSection);
+    }
+
+    private void openSettings(int section) {
+        settingsSection = section;
+        if (settings == null || settings.getParent() != root) {
+            settings = new FrameLayout(this);
+            settings.setClickable(true);   // i tocchi non passano alla pagina sotto
+            root.addView(settings, new FrameLayout.LayoutParams(-1, -1));
+        }
+        settings.removeAllViews();
+        settings.setBackgroundColor(t.bg);
+        settings.setVisibility(View.VISIBLE);
+        settings.bringToFront();
+        if (banner != null) banner.bringToFront();
+
+        LinearLayout row = Ui.row(this);
+        row.setGravity(Gravity.TOP);
+        settings.addView(row, new FrameLayout.LayoutParams(-1, -1));
+
+        // --- menu a sinistra
+        LinearLayout left = Ui.column(this);
+        left.setBackgroundColor(t.panel);
+        row.addView(left, new LinearLayout.LayoutParams(Ui.dp(440), -1));
+        LinearLayout head = Ui.row(this);
+        head.setPadding(Ui.dp(12), 0, Ui.dp(12), 0);
+        head.addView(Ui.iconButton(this, R.drawable.ic_back, t, v -> closeSettings()));
+        TextView title = Ui.text(this, L.s(R.string.settings), 26, t.text, true);
+        title.setPadding(Ui.dp(6), 0, 0, 0);
+        head.addView(title);
+        left.addView(head, new LinearLayout.LayoutParams(-1, Ui.dp(84)));
+        ScrollView menuScroll = new ScrollView(this);
+        settingsMenu = Ui.column(this);
+        settingsMenu.setPadding(Ui.dp(12), Ui.dp(4), Ui.dp(12), Ui.dp(12));
+        menuScroll.addView(settingsMenu);
+        left.addView(menuScroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        for (int i = 0; i < SECTIONS.length; i++) {
+            final int k = i;
+            LinearLayout item = Ui.column(this);
+            item.setPadding(Ui.dp(22), Ui.dp(15), Ui.dp(18), Ui.dp(15));
+            item.setBackground(Ui.touch(i == section ? t.chip : 0, t.track, 18));
+            TextView a = Ui.text(this, L.s(SECTIONS[i][0]), 20, t.text, i == section);
+            TextView b = Ui.text(this, L.s(SECTIONS[i][1]), 15, t.sub, false);
+            b.setPadding(0, Ui.dp(6), 0, 0);
+            b.setMaxLines(2);
+            b.setEllipsize(TextUtils.TruncateAt.END);
+            item.addView(a);
+            item.addView(b);
+            item.setOnClickListener(v -> openSettings(k));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.bottomMargin = Ui.dp(4);
+            settingsMenu.addView(item, lp);
+        }
+        TextView ver = Ui.text(this, L.s(R.string.app_name) + " " + BuildInfo.VERSION, 15, t.sub, false);
+        ver.setPadding(Ui.dp(34), Ui.dp(12), Ui.dp(20), Ui.dp(22));
+        left.addView(ver);
+
+        // --- voci a destra
+        settingsScroll = new ScrollView(this);
+        settingsBody = Ui.column(this);
+        settingsBody.setPadding(Ui.dp(36), Ui.dp(26), Ui.dp(36), Ui.dp(40));
+        settingsScroll.addView(settingsBody);
+        row.addView(settingsScroll, new LinearLayout.LayoutParams(0, -1, 1));
+        TextView st = Ui.text(this, L.s(SECTIONS[section][0]), 26, t.text, true);
+        settingsBody.addView(st);
+        TextView ss = Ui.text(this, L.s(SECTIONS[section][1]), 16, t.sub, false);
+        ss.setPadding(0, Ui.dp(8), 0, Ui.dp(4));
+        settingsBody.addView(ss);
+
+        switch (section) {
+            case SEC_NAV: fillNav(); break;
+            case SEC_PRIVACY: fillPrivacy(); break;
+            case SEC_VIDEO: fillVideo(); break;
+            case SEC_ENGINE: fillEngine(); break;
+            case SEC_LOOK: fillLook(); break;
+            default: fillSystem(); break;
+        }
+        goFullscreen();
+    }
+
+    private void closeSettings() {
+        if (settings == null) return;
+        settings.setVisibility(View.GONE);
+        settings.removeAllViews();
+        settingsSection = -1;
+        goFullscreen();
+    }
+
+    /** Ricostruisce la sezione aperta (dopo un cambio), tenendo la posizione dello scorrimento. */
+    private void refreshSettings() {
+        if (!settingsOpen()) return;
+        final int y = settingsScroll == null ? 0 : settingsScroll.getScrollY();
+        openSettings(settingsSection);
+        settingsScroll.post(() -> settingsScroll.scrollTo(0, y));
+    }
+
+    // --- mattoni delle sezioni
+
+    /** Riquadro con titolo: le voci si aggiungono dentro, separate da una riga. */
+    private LinearLayout group(String title) {
+        TextView g = Ui.text(this, title, 17, t.sub, true);
+        g.setPadding(Ui.dp(6), Ui.dp(26), 0, Ui.dp(10));
+        settingsBody.addView(g);
+        LinearLayout box = Ui.column(this);
+        box.setBackground(Ui.round(t.panel, 22));
+        settingsBody.addView(box, new LinearLayout.LayoutParams(-1, -2));
+        return box;
+    }
+
+    private void divider(LinearLayout box) {
+        if (box.getChildCount() == 0) return;
+        View d = new View(this);
+        d.setBackgroundColor(t.track);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Ui.dp(1));
+        lp.leftMargin = Ui.dp(24);
+        lp.rightMargin = Ui.dp(24);
+        box.addView(d, lp);
+    }
+
+    /** Testo della voce: titolo e, se c'e', una spiegazione sotto. */
+    private LinearLayout labels(String title, String sub) {
+        LinearLayout c = Ui.column(this);
+        TextView a = Ui.text(this, title, 20, t.text, false);
+        c.addView(a);
+        if (sub != null && !sub.isEmpty()) {
+            TextView b = Ui.text(this, sub, 15, t.sub, false);
+            b.setPadding(0, Ui.dp(6), 0, 0);
+            b.setLineSpacing(0, 1.1f);
+            c.addView(b);
+        }
+        return c;
+    }
+
+    private LinearLayout itemRow() {
+        LinearLayout r = Ui.row(this);
+        r.setPadding(Ui.dp(24), Ui.dp(16), Ui.dp(20), Ui.dp(16));
+        r.setMinimumHeight(Ui.dp(84));
+        return r;
+    }
+
+    /** Voce con interruttore a destra (si tocca tutta la riga). */
+    private void switchItem(LinearLayout box, String title, String sub, boolean value, Toggle cb) {
+        divider(box);
+        LinearLayout r = itemRow();
+        r.addView(labels(title, sub), new LinearLayout.LayoutParams(0, -2, 1));
+        final Switch sw = new Switch(this);
+        sw.setChecked(value);
+        sw.setThumbTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{t.text, t.sub}));
+        sw.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{t.text, t.track}));
+        sw.setClickable(false);
+        sw.setScaleX(1.3f);
+        sw.setScaleY(1.3f);
+        LinearLayout.LayoutParams swl = new LinearLayout.LayoutParams(-2, -2);
+        swl.leftMargin = Ui.dp(20);
+        swl.rightMargin = Ui.dp(14);
+        r.addView(sw, swl);
+        r.setBackground(Ui.touch(0, t.track, 22));
+        r.setOnClickListener(v -> {
+            sw.setChecked(!sw.isChecked());
+            cb.on(sw.isChecked());
         });
-        toggle(R.drawable.ic_shield, L.s(R.string.adblock), L.s(R.string.adblock_sub), prefs.getBoolean("adblock", true), on -> {
+        box.addView(r);
+    }
+
+    private interface Pick {
+        void on(int index);
+    }
+
+    /** Voce con scelte a bottoni affiancati (al massimo perRow per riga). */
+    private void choiceItem(LinearLayout box, String title, String sub, String[] options, int selected, int perRow, Pick cb) {
+        divider(box);
+        LinearLayout c = Ui.column(this);
+        c.setPadding(Ui.dp(24), Ui.dp(16), Ui.dp(20), Ui.dp(18));
+        c.addView(labels(title, sub));
+        LinearLayout line = null;
+        for (int i = 0; i < options.length; i++) {
+            if (i % perRow == 0) {
+                line = Ui.row(this);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                lp.topMargin = Ui.dp(12);
+                c.addView(line, lp);
+            }
+            final int k = i;
+            boolean on = i == selected;
+            TextView b = Ui.text(this, options[i], 18, on ? t.onText : t.text, on);
+            b.setGravity(Gravity.CENTER);
+            b.setSingleLine(true);
+            b.setEllipsize(TextUtils.TruncateAt.END);
+            b.setPadding(Ui.dp(14), Ui.dp(14), Ui.dp(14), Ui.dp(14));
+            b.setBackground(Ui.touch(on ? t.text : t.chip, t.track, 22));
+            b.setOnClickListener(v -> {
+                if (k != selected) cb.on(k);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(58), 1);
+            lp.rightMargin = Ui.dp(10);
+            line.addView(b, lp);
+        }
+        int rest = options.length % perRow;   // l'ultima riga ha i bottoni larghi come le altre
+        if (rest != 0 && options.length > perRow) {
+            for (int i = rest; i < perRow; i++) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(58), 1);
+                lp.rightMargin = Ui.dp(10);
+                line.addView(new View(this), lp);
+            }
+        }
+        box.addView(c);
+    }
+
+    /** Voce con un pulsante a destra (danger = rosso, per le azioni che cancellano). */
+    private void buttonItem(LinearLayout box, String title, String sub, String label, boolean danger, Runnable r) {
+        divider(box);
+        LinearLayout row = itemRow();
+        row.addView(labels(title, sub), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView b = Ui.text(this, label, 18, danger ? 0xFFFFFFFF : t.text, true);
+        b.setGravity(Gravity.CENTER);
+        b.setMinWidth(Ui.dp(180));
+        b.setPadding(Ui.dp(24), Ui.dp(14), Ui.dp(24), Ui.dp(14));
+        b.setBackground(Ui.touch(danger ? Theme.DANGER : t.chip, t.track, 22));
+        b.setOnClickListener(v -> r.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.leftMargin = Ui.dp(20);
+        row.addView(b, lp);
+        box.addView(row);
+    }
+
+    /** Voce solo da leggere: titolo a sinistra, valore a destra. */
+    private void infoItem(LinearLayout box, String title, String value) {
+        divider(box);
+        LinearLayout row = itemRow();
+        row.addView(labels(title, null), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView v = Ui.text(this, value, 18, t.sub, false);
+        v.setGravity(Gravity.END);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.leftMargin = Ui.dp(20);
+        row.addView(v, lp);
+        box.addView(row);
+    }
+
+    // --- le sei sezioni
+
+    private void fillNav() {
+        LinearLayout g = group(L.s(R.string.grp_search));
+        String[] names = new String[ENGINES.length];
+        for (int i = 0; i < names.length; i++) names[i] = ENGINES[i][0];
+        int e = Math.max(0, Math.min(ENGINES.length - 1, prefs.getInt("engine", 0)));
+        choiceItem(g, L.s(R.string.search_engine), null, names, e, 4, k -> {
+            prefs.edit().putInt("engine", k).apply();
+            refreshSettings();
+        });
+        LinearLayout tb = group(L.s(R.string.grp_tabs));
+        switchItem(tb, L.s(R.string.desktop_default), L.s(R.string.desktop_default_sub), prefs.getBoolean("desktop_default", false),
+                on -> prefs.edit().putBoolean("desktop_default", on).apply());
+    }
+
+    private void fillPrivacy() {
+        LinearLayout g = group(L.s(R.string.adblock));
+        String sub = L.f(AdBlock.remoteSize() > 0 ? R.string.adblock_count_repo : R.string.adblock_count_app, AdBlock.size());
+        switchItem(g, L.s(R.string.adblock), L.s(R.string.adblock_sub) + "\n" + sub, prefs.getBoolean("adblock", true), on -> {
             prefs.edit().putBoolean("adblock", on).apply();
             if (tab.web != null) tab.web.reload();
         });
-        toggle(R.drawable.ic_video, L.s(R.string.drive_pause), L.s(R.string.drive_pause_sub), prefs.getBoolean("drive_pause", true), on -> {
+        LinearLayout d = group(L.s(R.string.grp_data));
+        buttonItem(d, L.s(R.string.clear_history), L.s(R.string.clear_history_sub), L.s(R.string.remove), false, () -> {
+            data.clearHistory();
+            toast(L.s(R.string.cleared));
+        });
+        buttonItem(d, L.s(R.string.clear_data), L.s(R.string.clear_data_sub), L.s(R.string.remove), false, () ->
+                confirm(L.s(R.string.clear_data_q), L.s(R.string.remove), L.s(R.string.cancel), true, ok -> {
+                    if (!ok) return;
+                    CookieManager.getInstance().removeAllCookies(null);
+                    WebStorage.getInstance().deleteAllData();
+                    for (Tab x : tabs) if (x.web != null) x.web.clearCache(true);
+                    data.clearHistory();
+                    toast(L.s(R.string.cleared));
+                }));
+    }
+
+    private void fillVideo() {
+        LinearLayout g = group(L.s(R.string.grp_video));
+        switchItem(g, L.s(R.string.drive_pause), L.s(R.string.drive_pause_sub), prefs.getBoolean("drive_pause", true), on -> {
             prefs.edit().putBoolean("drive_pause", on).apply();
             if (on) drive.start();
             else {
@@ -1679,75 +2139,72 @@ public class BrowserActivity extends Activity {
                 for (Tab x : tabs) pauseVideos(x, false);
             }
         });
-        toggle(R.drawable.ic_desktop, L.s(R.string.desktop_default), L.s(R.string.desktop_default_sub),
-                prefs.getBoolean("desktop_default", false), on -> prefs.edit().putBoolean("desktop_default", on).apply());
-        toggle(R.drawable.ic_moon, L.s(R.string.dark_pages), L.s(R.string.dark_pages_sub), prefs.getBoolean("dark_pages", false), on -> {
-            prefs.edit().putBoolean("dark_pages", on).apply();
-            for (Tab x : tabs) applyDark(x);
+        LinearLayout s = group(L.s(R.string.grp_screen));
+        int zoom = prefs.getInt("text_zoom", 115), sel = 1;
+        String[] opts = new String[TEXT_ZOOM.length];
+        for (int i = 0; i < opts.length; i++) {
+            opts[i] = TEXT_ZOOM[i] + "%";
+            if (TEXT_ZOOM[i] == zoom) sel = i;
+        }
+        choiceItem(s, L.s(R.string.text_size), null, opts, sel, 4, k -> {
+            prefs.edit().putInt("text_zoom", TEXT_ZOOM[k]).apply();
+            for (Tab x : tabs) if (x.web != null) x.web.getSettings().setTextZoom(TEXT_ZOOM[k]);
+            refreshSettings();
         });
-        int zoom = prefs.getInt("text_zoom", 115);
-        action(R.drawable.ic_text, L.s(R.string.text_size), zoom + "%", () -> {
-            String[] opts = new String[TEXT_ZOOM.length];
-            int sel = 0;
-            for (int i = 0; i < opts.length; i++) {
-                opts[i] = TEXT_ZOOM[i] + "%";
-                if (TEXT_ZOOM[i] == zoom) sel = i;
-            }
-            choose(L.s(R.string.text_size), opts, sel, this::showSettings, k -> {
-                prefs.edit().putInt("text_zoom", TEXT_ZOOM[k]).apply();
-                for (Tab x : tabs) if (x.web != null) x.web.getSettings().setTextZoom(TEXT_ZOOM[k]);
-                showSettings();
-            });
-        });
+        switchItem(s, L.s(R.string.dark_pages), L.s(WebFeatures.nativeDark() ? R.string.dark_pages_native_sub : R.string.dark_pages_sub),
+                prefs.getBoolean("dark_pages", false), on -> {
+                    prefs.edit().putBoolean("dark_pages", on).apply();
+                    for (Tab x : tabs) applyDark(x);
+                });
+    }
+
+    private void fillEngine() {
+        LinearLayout g = group(L.s(R.string.engine));
+        PackageInfo wv = WebViewUpdate.current(this);
+        infoItem(g, L.s(R.string.engine_active), wv == null ? "?" : wv.versionName);
+        if (WebViewUpdate.needed(this)) {
+            buttonItem(g, L.s(R.string.engine_update), L.s(R.string.engine_update_sub), L.s(R.string.setup_go), false,
+                    this::updateEngineNow);
+        } else if (wv != null && WebViewUpdate.code(wv) >= WebViewUpdate.TARGET_CODE) {
+            infoItem(g, L.s(R.string.engine_state), L.s(R.string.engine_ok_short));
+        }
+        LinearLayout f = group(L.s(R.string.grp_engine_features));
+        infoItem(f, L.s(R.string.engine_dark), L.s(WebFeatures.nativeDark() ? R.string.yes : R.string.no));
+        infoItem(f, L.s(R.string.engine_app_header), L.s(WebFeatures.canHideRequestedWith() ? R.string.engine_header_hidden : R.string.no));
+    }
+
+    private void fillLook() {
+        LinearLayout g = group(L.s(R.string.theme));
         String[] themeKeys = {Theme.AUTO, Theme.DAY, Theme.NIGHT};
         String[] themeNames = {L.s(R.string.theme_auto), L.s(R.string.theme_day), L.s(R.string.theme_night)};
-        int ts = java.util.Arrays.asList(themeKeys).indexOf(prefs.getString("theme", Theme.AUTO));
-        action(R.drawable.ic_moon, L.s(R.string.theme), themeNames[Math.max(0, ts)], () ->
-                choose(L.s(R.string.theme), themeNames, ts, this::showSettings, k -> {
-                    prefs.edit().putString("theme", themeKeys[k]).apply();
-                    t = Theme.resolve(this, prefs);
-                    build();
-                    for (Tab x : tabs) applyDark(x);
-                    showSettings();
-                }));
+        int ts = Math.max(0, java.util.Arrays.asList(themeKeys).indexOf(prefs.getString("theme", Theme.AUTO)));
+        choiceItem(g, L.s(R.string.theme), null, themeNames, ts, 3, k -> {
+            prefs.edit().putString("theme", themeKeys[k]).apply();
+            t = Theme.resolve(this, prefs);
+            build();   // riapre le impostazioni sulla stessa sezione
+            for (Tab x : tabs) applyDark(x);
+        });
+        LinearLayout l = group(L.s(R.string.language));
         String lang = prefs.getString("lang", L.AUTO);
         String[] langNames = new String[L.CODES.length + 1];
-        langNames[0] = L.s(R.string.lang_auto);
+        langNames[0] = L.s(R.string.lang_auto_short);
         System.arraycopy(L.NAMES, 0, langNames, 1, L.NAMES.length);
         int ls = L.AUTO.equals(lang) ? 0 : java.util.Arrays.asList(L.CODES).indexOf(lang) + 1;
-        action(R.drawable.ic_language, L.s(R.string.language), langNames[Math.max(0, ls)], () ->
-                choose(L.s(R.string.language), langNames, ls, this::showSettings, k -> {
-                    prefs.edit().putString("lang", k == 0 ? L.AUTO : L.CODES[k - 1]).apply();
-                    L.init(this, prefs.getString("lang", L.AUTO));
-                    build();
-                    showSettings();
-                }));
-
-        PackageInfo wv = WebViewUpdate.current(this);
-        boolean old = WebViewUpdate.needed(this);
-        String wvTxt = (wv == null ? "?" : wv.versionName) + (old ? " · " + L.s(R.string.engine_old) : "");
-        action(R.drawable.ic_engine, L.s(R.string.engine), wvTxt, () -> {
-            if (old) updateEngineNow();
-            else toast(L.s(R.string.engine_ok));
+        choiceItem(l, L.s(R.string.language), L.s(R.string.lang_auto), langNames, Math.max(0, ls), 5, k -> {
+            prefs.edit().putString("lang", k == 0 ? L.AUTO : L.CODES[k - 1]).apply();
+            L.init(this, prefs.getString("lang", L.AUTO));
+            build();
         });
-        action(R.drawable.ic_trash, L.s(R.string.clear_data), L.s(R.string.clear_data_sub), () ->
-                new AlertDialog.Builder(this)
-                        .setMessage(L.s(R.string.clear_data_q))
-                        .setPositiveButton(L.s(R.string.remove), (d, w) -> {
-                            CookieManager.getInstance().removeAllCookies(null);
-                            WebStorage.getInstance().deleteAllData();
-                            for (Tab x : tabs) if (x.web != null) x.web.clearCache(true);
-                            data.clearHistory();
-                            toast(L.s(R.string.cleared));
-                        })
-                        .setNegativeButton(L.s(R.string.cancel), null)
-                        .show());
-        toggle(R.drawable.ic_shield, L.s(R.string.log_auto), L.s(R.string.log_auto_sub), prefs.getBoolean("send_logs", true), on -> {
+    }
+
+    private void fillSystem() {
+        LinearLayout g = group(L.s(R.string.grp_logs));
+        switchItem(g, L.s(R.string.log_auto), L.s(R.string.log_auto_sub), prefs.getBoolean("send_logs", true), on -> {
             prefs.edit().putBoolean("send_logs", on).apply();
             Diag.line("log.invio", "automatico " + (on ? "acceso" : "spento") + " dall'utente");
             if (!on) LogSend.clearQueue(this);
         });
-        action(R.drawable.ic_send, L.s(R.string.log_send), L.s(R.string.log_send_sub), () -> {
+        buttonItem(g, L.s(R.string.log_send), L.s(R.string.log_send_sub), L.s(R.string.log_send_btn), false, () -> {
             showBanner(L.s(R.string.log_sending), 0);
             LogSend.manual(this, r -> main.post(() -> {
                 if (isDestroyed() || r == LogSend.BUSY) return;   // app chiusa, o invio gia' in corso (doppio tocco)
@@ -1757,6 +2214,19 @@ public class BrowserActivity extends Activity {
                         : R.string.log_failed), 4000);
             }));
         });
-        action(R.drawable.ic_info, L.s(R.string.app_name) + " " + BuildInfo.VERSION, L.s(R.string.about_sub), () -> { });
+        LinearLayout i = group(L.s(R.string.grp_info));
+        infoItem(i, L.s(R.string.app_name), L.f(R.string.version_n, BuildInfo.VERSION));
+        infoItem(i, L.s(R.string.about_model), Firmware.logModel(this));
+        LinearLayout u = group(L.s(R.string.uninstall));
+        buttonItem(u, L.s(R.string.uninstall), L.s(R.string.uninstall_sub), L.s(R.string.uninstall), true, () ->
+                confirm(L.s(R.string.uninstall_q), L.s(R.string.uninstall), L.s(R.string.cancel), true, ok -> {
+                    if (!ok) return;
+                    Diag.line("browser.disinstalla", "richiesta dall'utente");
+                    try {
+                        startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + getPackageName())));
+                    } catch (ActivityNotFoundException ex) {
+                        toast(L.s(R.string.not_available));
+                    }
+                }));
     }
 }

@@ -21,7 +21,6 @@
     <string name="bookmark_added" formatted="false">Ajouté aux favoris</string>
     <string name="bookmark_removed" formatted="false">Retiré des favoris</string>
     <string name="no_bookmarks" formatted="false">Aucun favori. Touchez l\'étoile dans la barre pour ajouter la page ouverte.</string>
-    <string name="remove_bookmark_q" formatted="false">Retirer des favoris ?</string>
     <string name="remove" formatted="false">Supprimer</string>
     <string name="cancel" formatted="false">Annuler</string>
     <string name="recent" formatted="false">Visités récemment</string>
@@ -53,13 +52,11 @@
     <string name="language" formatted="false">Langue</string>
     <string name="lang_auto" formatted="false">Automatique (langue de la voiture)</string>
     <string name="engine" formatted="false">Moteur web</string>
-    <string name="engine_old" formatted="false">ancien, touchez pour mettre à jour</string>
     <string name="engine_ok" formatted="false">Le moteur web est déjà à jour.</string>
     <string name="clear_data" formatted="false">Effacer les données de navigation</string>
     <string name="clear_data_sub" formatted="false">Cookies, connexions aux sites, cache et historique</string>
     <string name="clear_data_q" formatted="false">Supprimer cookies, connexions, cache et historique ? Les favoris sont conservés.</string>
     <string name="cleared" formatted="false">Données effacées</string>
-    <string name="about_sub" formatted="false">Navigateur pour l\'infodivertissement MG4</string>
     <string name="allow" formatted="false">Autoriser</string>
     <string name="deny" formatted="false">Ne pas autoriser</string>
     <string name="perm_location" formatted="true">%1$s veut connaître la position de la voiture.</string>
@@ -82,4 +79,56 @@
     <string name="log_failed" formatted="false">Journal non envoyé</string>
     <string name="render_gone" formatted="false">La page s\'est fermée à cause d\'une erreur : rechargement</string>
     <string name="render_gone_stop" formatted="false">La page continue de se fermer : retour à la page d\'accueil</string>
+    <string name="sec_nav" formatted="false">Navigation</string>
+    <string name="sec_nav_sub" formatted="false">Recherche, onglets et sites</string>
+    <string name="sec_privacy" formatted="false">Confidentialité</string>
+    <string name="sec_privacy_sub" formatted="false">Publicités, historique et données</string>
+    <string name="sec_video" formatted="false">Vidéo et écran</string>
+    <string name="sec_video_sub" formatted="false">Vidéo en conduite, texte, pages sombres</string>
+    <string name="sec_engine" formatted="false">Moteur web</string>
+    <string name="sec_engine_sub" formatted="false">Version et mise à jour</string>
+    <string name="sec_look" formatted="false">Apparence et langue</string>
+    <string name="sec_look_sub" formatted="false">Thème jour/nuit et langue</string>
+    <string name="sec_system" formatted="false">Système</string>
+    <string name="sec_system_sub" formatted="false">Journaux, informations, désinstaller</string>
+    <string name="grp_search" formatted="false">Recherche</string>
+    <string name="grp_tabs" formatted="false">Onglets</string>
+    <string name="grp_data" formatted="false">Données de navigation</string>
+    <string name="grp_video" formatted="false">Vidéo</string>
+    <string name="grp_screen" formatted="false">Pages</string>
+    <string name="grp_engine_features" formatted="false">Fonctions du moteur</string>
+    <string name="grp_logs" formatted="false">Journaux et diagnostic</string>
+    <string name="grp_info" formatted="false">Informations</string>
+    <string name="adblock_count_repo" formatted="true">%1$d domaines · liste mise à jour depuis le dépôt</string>
+    <string name="adblock_count_app" formatted="true">%1$d domaines · liste de l\'appli</string>
+    <string name="clear_history_sub" formatted="false">Supprime les pages visitées. Les favoris restent.</string>
+    <string name="dark_pages_native_sub" formatted="false">Avec le thème nuit, utilise le mode sombre du moteur web : les sites avec un thème sombre utilisent le leur</string>
+    <string name="engine_active" formatted="false">Version active</string>
+    <string name="engine_update" formatted="false">Mettre à jour le moteur web</string>
+    <string name="engine_update_sub" formatted="false">Installe la version 138, environ 240 Mo, une seule fois. De préférence voiture à l\'arrêt.</string>
+    <string name="engine_state" formatted="false">État</string>
+    <string name="engine_ok_short" formatted="false">À jour : la version la plus récente pour cette voiture</string>
+    <string name="engine_dark" formatted="false">Pages sombres natives</string>
+    <string name="engine_app_header" formatted="false">Connexion aux sites comme un navigateur</string>
+    <string name="engine_header_hidden" formatted="false">Oui (nom de l\'appli non envoyé)</string>
+    <string name="yes" formatted="false">Oui</string>
+    <string name="no" formatted="false">Non</string>
+    <string name="lang_auto_short" formatted="false">Automatique</string>
+    <string name="log_send_btn" formatted="false">Envoyer</string>
+    <string name="version_n" formatted="true">Version %1$s</string>
+    <string name="about_model" formatted="false">Logiciel de la voiture détecté</string>
+    <string name="uninstall" formatted="false">Désinstaller</string>
+    <string name="uninstall_sub" formatted="false">Retire MG4 Browser de la voiture. Le moteur web mis à jour reste installé.</string>
+    <string name="uninstall_q" formatted="false">Désinstaller MG4 Browser ? Les favoris et l\'historique sont supprimés. Le moteur web mis à jour reste installé.</string>
+    <string name="tile_add" formatted="false">Ajouter</string>
+    <string name="tile_add_title" formatted="false">Ajouter un site</string>
+    <string name="tile_rename" formatted="false">Renommer</string>
+    <string name="tile_left" formatted="false">Déplacer à gauche</string>
+    <string name="tile_right" formatted="false">Déplacer à droite</string>
+    <string name="tile_delete" formatted="false">Retirer de la page d\'accueil</string>
+    <string name="tile_name" formatted="false">Nom</string>
+    <string name="tile_address" formatted="false">Adresse (ex. lemonde.fr)</string>
+    <string name="save" formatted="false">Enregistrer</string>
+    <string name="tile_bad_address" formatted="false">Saisissez une adresse, par exemple lemonde.fr</string>
+    <string name="tile_exists" formatted="false">Ce site est déjà sur la page d\'accueil</string>
 </resources>

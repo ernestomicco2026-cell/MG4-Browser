@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-<a href="releases/MG4Browser-0.2.0.apk"><img alt="Scarica / Download 0.2.0" src="https://img.shields.io/badge/Scarica%20%2F%20Download-0.2.0-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
+<a href="releases/MG4Browser-0.3.0.apk"><img alt="Scarica / Download 0.3.0" src="https://img.shields.io/badge/Scarica%20%2F%20Download-0.3.0-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
 <a href="https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT"><img alt="Sostieni il progetto con PayPal · Support the project with PayPal" src="https://img.shields.io/badge/Sostieni%20%2F%20Support-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white"></a>
 </p>
 
@@ -40,7 +40,7 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/impostazioni.png" alt="Impostazioni" width="100%"><br>
-<sub><b>Impostazioni</b>: blocco pubblicità, video in pausa alla guida, log · <i><b>Settings</b>: ad blocking, videos paused while driving, logs</i></sub></td>
+<sub><b>Impostazioni</b> in sei sezioni, come tutte le app MG4 · <i><b>Settings</b> in six sections, like every MG4 app</i></sub></td>
 <td width="50%" valign="top"><img src="screenshots/home.png" alt="Pagina iniziale" width="100%"><br>
 <sub><b>Pagina iniziale</b> con i preferiti, tema giorno · <i><b>Home page</b> with bookmarks, day theme</i></sub></td>
 </tr>
@@ -61,13 +61,18 @@ SWI133 (MG4 Luxury MY24) and DBI68 (Turkish market). The car software is detecte
 ## Italiano
 
 ### Cosa fa
-- **Schede** (fino a 8), **preferiti**, **cronologia** e una **pagina iniziale** con i riquadri dei siti preferiti.
+- **Schede** (fino a 8), **preferiti**, **cronologia** e una **pagina iniziale** con i riquadri dei siti preferiti:
+  con **Aggiungi** metti un sito a mano, con una pressione lunga lo rinomini, lo sposti o lo togli.
 - **Video a schermo intero** e **sito desktop**, per una scheda o per tutte le nuove: utile sullo schermo largo dell'auto.
-- **Blocco pubblicità** integrato: meno dati, meno memoria, pagine più veloci.
+- **Blocco pubblicità** integrato: meno dati, meno memoria, pagine più veloci. L'elenco dei domini si aggiorna da
+  solo una volta al giorno da questo repository (`releases/adblock.txt`), senza aspettare una versione nuova.
 - **Ricerca a voce**, se sull'auto c'è un riconoscimento vocale.
 - **Pulsanti grandi** pensati per lo schermo 1920×720, **schermo intero**, **tema giorno/notte** come il launcher MG4,
   **8 lingue** (italiano, inglese, spagnolo, tedesco, francese, polacco, turco, portoghese).
 - **Video in pausa durante la guida**: sopra gli 8 km/h i video si fermano e non vanno a schermo intero.
+- **Pagine scure di notte** con lo scuro vero del motore web: i siti che hanno un tema scuro usano il loro.
+- **Impostazioni** in sei sezioni (Navigazione, Privacy, Video e schermo, Motore web, Aspetto e lingua, Sistema),
+  come in tutte le app MG4.
 
 ### Il motore web
 Le pagine web sull'auto le disegna **Android System WebView**. Sulla MG4 è la **versione 66, del 2018**, e molti siti oggi
@@ -79,6 +84,8 @@ non funzionano più. Al primo avvio MG4 Browser installa la **versione 138**, la
 - Finito l'aggiornamento, il browser si riavvia da solo. **Conviene poi riavviare l'infotainment**: da lì il nuovo motore
   usa anche meno memoria.
 - La WebView 138 è firmata con la stessa chiave di quella originale e si installa come aggiornamento di sistema.
+- Con la WebView 138 il browser non manda ai siti il nome dell'app (l'intestazione X-Requested-With): alcuni siti,
+  come l'accesso a Google, rifiutano chi si presenta come un'app.
 
 ### MG4 Store
 MG4 Browser si installa e si aggiorna da **[MG4 Store](https://github.com/ernestomicco2026-cell/store)**, l'app che serve
@@ -86,8 +93,8 @@ per scaricare tutte le app MG4. Se usi MG4 Launcher, lo Store è già sull'auto.
 
 ### Installazione
 1. **Da MG4 Store** (consigliato): apri lo Store, cerca MG4 Browser e tocca **Installa**.
-2. **Con una chiavetta USB**: copia `MG4Browser-0.2.0.apk` sulla chiavetta e aprilo dal gestore file dell'auto.
-3. **Con adb**: `adb install -r -f MG4Browser-0.2.0.apk`
+2. **Con una chiavetta USB**: copia `MG4Browser-0.3.0.apk` sulla chiavetta e aprilo dal gestore file dell'auto.
+3. **Con adb**: `adb install -r -f MG4Browser-0.3.0.apk`
 
 ### Aggiornamenti
 Gli aggiornamenti arrivano da **MG4 Store**, che avvisa quando c'è una versione nuova. In alternativa scarica l'APK
@@ -97,12 +104,12 @@ più recente da questa pagina e installalo sopra quello vecchio: preferiti e cro
 Quando qualcosa va storto, MG4 Browser manda un **log anonimo** che aiuta a correggere il problema.
 
 - **Quando**: dopo un crash (al riavvio), se l'aggiornamento del motore web non riesce, se una pagina si chiude per un
-  errore del motore, oppure a mano con **Impostazioni → Invia log**. Al massimo un invio automatico ogni 10 minuti.
+  errore del motore, oppure a mano con **Impostazioni → Sistema → Invia log**. Al massimo un invio automatico ogni 10 minuti.
 - **Cosa contiene**: solo dati tecnici, cioè versione dell'app, modello del software, versione di Android e del
   motore web, memoria e spazio liberi, lingua e tema, i passi dell'aggiornamento e i codici di errore.
 - **Cosa non contiene mai**: indirizzi delle pagine, siti visitati, titoli, ricerche, testi scritti, cronologia,
   preferiti, cookie, dati dei moduli, account.
-- **Come spegnerli**: **Impostazioni → Invia log anonimi per correggere i problemi**. Il pulsante "Invia log" funziona
+- **Come spegnerli**: **Impostazioni → Sistema → Invia log anonimi per correggere i problemi**. Il pulsante "Invia log" funziona
   comunque, se vuoi mandarne uno a mano.
 
 ### Segnalare un problema
@@ -120,6 +127,17 @@ Anche solo **2 €** sono un aiuto prezioso per continuare a sviluppare e provar
 
 ### Versioni
 
+#### 0.3.0
+- **Impostazioni** nuove, come in tutte le app MG4: sei sezioni a sinistra (Navigazione, Privacy, Video e schermo,
+  Motore web, Aspetto e lingua, Sistema), voci in riquadri, scelte a bottoni, **Disinstalla** in fondo a Sistema.
+- **Pagine scure vere** di notte con la WebView 138 (con la WebView 66 resta il filtro di prima).
+- Il browser non manda più ai siti il nome dell'app (intestazione X-Requested-With), con la WebView 138.
+- **Blocco pubblicità aggiornabile**: l'elenco si scarica una volta al giorno dal repository.
+- **Pagina iniziale modificabile**: riquadro **Aggiungi**, e con una pressione lunga rinomina, sposta a sinistra o a
+  destra, togli.
+- Domande di conferma nei colori MG4; con la WebView 66 le pagine scure di notte non lasciano più parti bianche;
+  cambiando tema dalla pagina iniziale si resta sulla pagina iniziale.
+
 #### 0.2.0
 - Log automatici in caso di problemi (anonimi, si possono spegnere): crash, aggiornamento del motore web, pagine che si
   chiudono per un errore del motore. Pulsante **Invia log** nelle impostazioni.
@@ -135,13 +153,18 @@ Anche solo **2 €** sono un aiuto prezioso per continuare a sviluppare e provar
 ## English
 
 ### What it does
-- **Tabs** (up to 8), **bookmarks**, **history** and a **home page** with tiles for your favourite sites.
+- **Tabs** (up to 8), **bookmarks**, **history** and a **home page** with tiles for your favourite sites:
+  **Add** puts a site there by hand, a long press renames, moves or removes it.
 - **Full-screen video** and **desktop site**, for one tab or for every new one: handy on the car's wide screen.
-- Built-in **ad blocking**: less data, less memory, faster pages.
+- Built-in **ad blocking**: less data, less memory, faster pages. The domain list updates itself once a day from
+  this repository (`releases/adblock.txt`), without waiting for a new version.
 - **Voice search**, if the car has speech recognition.
 - **Large buttons** made for the 1920×720 screen, **full screen**, **day/night theme** like the MG4 launcher,
   **8 languages** (Italian, English, Spanish, German, French, Polish, Turkish, Portuguese).
 - **Videos paused while driving**: above 8 km/h videos stop and cannot go full screen.
+- **Dark pages at night** with the web engine's real dark mode: sites that have a dark theme use their own.
+- **Settings** in six sections (Browsing, Privacy, Video and screen, Web engine, Appearance and language, System),
+  like every MG4 app.
 
 ### The web engine
 Web pages in the car are drawn by **Android System WebView**. On the MG4 it is **version 66, from 2018**, and many
@@ -154,6 +177,8 @@ Android 9.
 - When the update is done, the browser restarts by itself. **Then restart the infotainment**: from then on the new
   engine also uses less memory.
 - WebView 138 is signed with the same key as the original one and installs as a system update.
+- With WebView 138 the browser does not send the app name to websites (the X-Requested-With header): some sites,
+  such as Google sign-in, refuse anything that presents itself as an app.
 
 ### MG4 Store
 MG4 Browser is installed and updated from **[MG4 Store](https://github.com/ernestomicco2026-cell/store)**, the app you
@@ -161,8 +186,8 @@ need to download all the MG4 apps. If you use MG4 Launcher, the Store is already
 
 ### Installation
 1. **From MG4 Store** (recommended): open the Store, find MG4 Browser and tap **Install**.
-2. **With a USB stick**: copy `MG4Browser-0.2.0.apk` to the stick and open it from the car's file manager.
-3. **With adb**: `adb install -r -f MG4Browser-0.2.0.apk`
+2. **With a USB stick**: copy `MG4Browser-0.3.0.apk` to the stick and open it from the car's file manager.
+3. **With adb**: `adb install -r -f MG4Browser-0.3.0.apk`
 
 ### Updates
 Updates come from **MG4 Store**, which tells you when a new version is out. Otherwise download the latest APK from
@@ -172,12 +197,12 @@ this page and install it over the old one: bookmarks and history are kept.
 When something goes wrong, MG4 Browser sends an **anonymous log** that helps fix the problem.
 
 - **When**: after a crash (on the next start), if the web engine update fails, if a page closes because of an engine
-  error, or by hand with **Settings → Send log**. At most one automatic log every 10 minutes.
+  error, or by hand with **Settings → System → Send log**. At most one automatic log every 10 minutes.
 - **What it contains**: technical data only, i.e. app version, car software model, Android and web engine versions,
   free memory and storage, language and theme, the update steps and the error codes.
 - **What it never contains**: page addresses, visited sites, titles, searches, typed text, history, bookmarks,
   cookies, form data, accounts.
-- **How to turn them off**: **Settings → Send anonymous logs to fix problems**. The "Send log" button still works if
+- **How to turn them off**: **Settings → System → Send anonymous logs to fix problems**. The "Send log" button still works if
   you want to send one by hand.
 
 ### Reporting a problem
@@ -194,6 +219,16 @@ Even just **€2** is a precious help to keep developing and testing new version
 [![Buy me a coffee with PayPal](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT)
 
 ### Changelog
+
+#### 0.3.0
+- New **settings**, like every MG4 app: six sections on the left (Browsing, Privacy, Video and screen, Web engine,
+  Appearance and language, System), items in boxes, choices as buttons, **Uninstall** at the bottom of System.
+- **Real dark pages** at night with WebView 138 (with WebView 66 the previous filter stays).
+- The browser no longer sends the app name to websites (X-Requested-With header), with WebView 138.
+- **Updatable ad blocking**: the list is downloaded once a day from the repository.
+- **Editable home page**: **Add** tile, and a long press renames, moves left or right, removes.
+- Confirmation questions in the MG4 colours; with WebView 66 dark pages at night no longer leave white areas;
+  changing theme from the home page now stays on the home page.
 
 #### 0.2.0
 - Automatic logs when something goes wrong (anonymous, can be turned off): crashes, web engine update, pages closing

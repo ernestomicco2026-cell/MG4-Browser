@@ -65,6 +65,31 @@ final class Data {
         return i < 0;
     }
 
+    /** Rinomina un riquadro della pagina iniziale (stesso indirizzo, stessa posizione). */
+    void renameBookmark(Entry e, String title) {
+        int i = bookmarks.indexOf(e);
+        if (i < 0) return;
+        bookmarks.set(i, new Entry(title.trim(), e.url, e.time));
+        save("preferiti.json", bookmarks);
+    }
+
+    /** Sposta un riquadro di una posizione (delta -1 a sinistra, +1 a destra). */
+    void moveBookmark(Entry e, int delta) {
+        int i = bookmarks.indexOf(e), j = i + delta;
+        if (i < 0 || j < 0 || j >= bookmarks.size()) return;
+        bookmarks.remove(i);
+        bookmarks.add(j, e);
+        save("preferiti.json", bookmarks);
+    }
+
+    /** Aggiunge un riquadro scritto a mano; false se l'indirizzo c'e' gia'. */
+    boolean addBookmark(String title, String url) {
+        if (indexOf(bookmarks, url) >= 0) return false;
+        bookmarks.add(new Entry(title.trim(), url, System.currentTimeMillis()));
+        save("preferiti.json", bookmarks);
+        return true;
+    }
+
     void removeBookmark(Entry e) {
         bookmarks.remove(e);
         save("preferiti.json", bookmarks);

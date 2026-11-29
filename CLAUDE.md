@@ -7,6 +7,11 @@
   nel repository Store** (`extra/webview/`, 7 pezzi da 40 MB + `webview.json`) e si scarica dal Worker "store" con la
   chiave dello Store (`tools/app-key.txt`). Non spostarla e non toccare il repository Store.
 - In `releases/latest.json`: `version`, `apk` (`releases/MG4Browser-<versione>.apk`), `size`, `sha256`, `notes`.
+- `releases/adblock.txt`: elenco del blocco pubblicità (un dominio per riga) che il browser scarica una volta al giorno
+  da questo repository (serve il repository pubblico); se non lo trova usa quello dentro l'app (`AdBlock.java`).
+- Impostazioni sul modello comune delle app MG4: sei sezioni (Navigazione, Privacy, Video e schermo, Motore web,
+  Aspetto e lingua, Sistema), menu a sinistra con la versione in fondo, voci in riquadri, interruttori a destra,
+  scelte a bottoni affiancati, Disinstalla in rosso in fondo a Sistema. Voci non supportate nascoste.
 
 ## Come rispondere
 - Rispondere sempre in italiano, in modo semplice e leggibile.
@@ -61,8 +66,12 @@
 ./build.sh
 ```
 - Serve Java 17+ e Python 3, più `zip`, `unzip`, `curl`. La versione viene da `version.properties`.
-- Se mancano `tools/android.jar`, `tools/d8.jar` o `tools/apksig.jar`, `build.sh` li scarica da Google (platform-28_r06,
-  R8 8.5.35, apksig 8.5.2) e controlla lo SHA-256; se non ci riesce si ferma e dice quale file allegare.
+- Se mancano `tools/android.jar`, `tools/d8.jar`, `tools/apksig.jar`, `tools/androidx-webkit.jar`,
+  `tools/androidx-annotation.jar` o `tools/androidx-core-util.jar`, `build.sh` li scarica da Google (platform-28_r06,
+  R8 8.5.35, apksig 8.5.2, androidx.webkit 1.12.1, androidx.annotation 1.3.0, Pair e ObjectsCompat da androidx.core
+  1.1.0) e controlla lo SHA-256; se non ci riesce si ferma e dice quale file allegare.
+- androidx.webkit serve per lo scuro nativo delle pagine e per togliere l'intestazione X-Requested-With: funziona solo
+  con la WebView 138; con la 66 si usano i ripieghi (`WebFeatures.java`).
 - `tools/app-key.txt` (chiave del Worker store, da `ProgettiMG4/mg4-store-app/tools`) è obbligatoria.
   Senza chiave o indirizzo del ponte dei log compila lo stesso, ma avvisa che l'APK non invierà i log.
   I sorgenti generati con le chiavi si cancellano subito dopo la compilazione.

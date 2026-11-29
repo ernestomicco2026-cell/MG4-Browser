@@ -21,7 +21,6 @@
     <string name="bookmark_added" formatted="false">Dodano do zakładek</string>
     <string name="bookmark_removed" formatted="false">Usunięto z zakładek</string>
     <string name="no_bookmarks" formatted="false">Brak zakładek. Dotknij gwiazdki na pasku, aby dodać otwartą stronę.</string>
-    <string name="remove_bookmark_q" formatted="false">Usunąć z zakładek?</string>
     <string name="remove" formatted="false">Usuń</string>
     <string name="cancel" formatted="false">Anuluj</string>
     <string name="recent" formatted="false">Ostatnio odwiedzane</string>
@@ -53,13 +52,11 @@
     <string name="language" formatted="false">Język</string>
     <string name="lang_auto" formatted="false">Automatyczny (język samochodu)</string>
     <string name="engine" formatted="false">Silnik WWW</string>
-    <string name="engine_old" formatted="false">stary, dotknij, aby zaktualizować</string>
     <string name="engine_ok" formatted="false">Silnik WWW jest już aktualny.</string>
     <string name="clear_data" formatted="false">Wyczyść dane przeglądania</string>
     <string name="clear_data_sub" formatted="false">Pliki cookie, logowania, pamięć podręczna i historia</string>
     <string name="clear_data_q" formatted="false">Usunąć pliki cookie, logowania, pamięć podręczną i historię? Zakładki zostaną.</string>
     <string name="cleared" formatted="false">Dane wyczyszczone</string>
-    <string name="about_sub" formatted="false">Przeglądarka do systemu multimedialnego MG4</string>
     <string name="allow" formatted="false">Zezwól</string>
     <string name="deny" formatted="false">Nie zezwalaj</string>
     <string name="perm_location" formatted="true">%1$s chce znać położenie samochodu.</string>
@@ -82,4 +79,56 @@
     <string name="log_failed" formatted="false">Log nie został wysłany</string>
     <string name="render_gone" formatted="false">Strona zamknęła się z powodu błędu: ładuję ponownie</string>
     <string name="render_gone_stop" formatted="false">Strona ciągle się zamyka: wracam do strony startowej</string>
+    <string name="sec_nav" formatted="false">Przeglądanie</string>
+    <string name="sec_nav_sub" formatted="false">Wyszukiwanie, karty i strony</string>
+    <string name="sec_privacy" formatted="false">Prywatność</string>
+    <string name="sec_privacy_sub" formatted="false">Reklamy, historia i dane</string>
+    <string name="sec_video" formatted="false">Wideo i ekran</string>
+    <string name="sec_video_sub" formatted="false">Wideo w czasie jazdy, tekst, ciemne strony</string>
+    <string name="sec_engine" formatted="false">Silnik WWW</string>
+    <string name="sec_engine_sub" formatted="false">Wersja i aktualizacja</string>
+    <string name="sec_look" formatted="false">Wygląd i język</string>
+    <string name="sec_look_sub" formatted="false">Motyw dzień/noc i język</string>
+    <string name="sec_system" formatted="false">System</string>
+    <string name="sec_system_sub" formatted="false">Logi, informacje, odinstaluj</string>
+    <string name="grp_search" formatted="false">Wyszukiwanie</string>
+    <string name="grp_tabs" formatted="false">Karty</string>
+    <string name="grp_data" formatted="false">Dane przeglądania</string>
+    <string name="grp_video" formatted="false">Wideo</string>
+    <string name="grp_screen" formatted="false">Strony</string>
+    <string name="grp_engine_features" formatted="false">Funkcje silnika</string>
+    <string name="grp_logs" formatted="false">Logi i diagnostyka</string>
+    <string name="grp_info" formatted="false">Informacje</string>
+    <string name="adblock_count_repo" formatted="true">%1$d domen · lista zaktualizowana z repozytorium</string>
+    <string name="adblock_count_app" formatted="true">%1$d domen · lista w aplikacji</string>
+    <string name="clear_history_sub" formatted="false">Usuwa odwiedzone strony. Zakładki zostają.</string>
+    <string name="dark_pages_native_sub" formatted="false">W motywie nocnym używa trybu ciemnego silnika WWW: strony z ciemnym motywem używają własnego</string>
+    <string name="engine_active" formatted="false">Aktywna wersja</string>
+    <string name="engine_update" formatted="false">Zaktualizuj silnik WWW</string>
+    <string name="engine_update_sub" formatted="false">Instaluje wersję 138, około 240 MB, tylko raz. Najlepiej, gdy auto stoi.</string>
+    <string name="engine_state" formatted="false">Stan</string>
+    <string name="engine_ok_short" formatted="false">Aktualny: najnowsza wersja dla tego auta</string>
+    <string name="engine_dark" formatted="false">Natywne ciemne strony</string>
+    <string name="engine_app_header" formatted="false">Logowanie na stronach jak przeglądarka</string>
+    <string name="engine_header_hidden" formatted="false">Tak (nazwa aplikacji nie jest wysyłana)</string>
+    <string name="yes" formatted="false">Tak</string>
+    <string name="no" formatted="false">Nie</string>
+    <string name="lang_auto_short" formatted="false">Automatyczny</string>
+    <string name="log_send_btn" formatted="false">Wyślij</string>
+    <string name="version_n" formatted="true">Wersja %1$s</string>
+    <string name="about_model" formatted="false">Wykryte oprogramowanie auta</string>
+    <string name="uninstall" formatted="false">Odinstaluj</string>
+    <string name="uninstall_sub" formatted="false">Usuwa MG4 Browser z auta. Zaktualizowany silnik WWW zostaje zainstalowany.</string>
+    <string name="uninstall_q" formatted="false">Odinstalować MG4 Browser? Zakładki i historia zostaną usunięte. Zaktualizowany silnik WWW zostaje.</string>
+    <string name="tile_add" formatted="false">Dodaj</string>
+    <string name="tile_add_title" formatted="false">Dodaj stronę</string>
+    <string name="tile_rename" formatted="false">Zmień nazwę</string>
+    <string name="tile_left" formatted="false">Przesuń w lewo</string>
+    <string name="tile_right" formatted="false">Przesuń w prawo</string>
+    <string name="tile_delete" formatted="false">Usuń ze strony startowej</string>
+    <string name="tile_name" formatted="false">Nazwa</string>
+    <string name="tile_address" formatted="false">Adres (np. onet.pl)</string>
+    <string name="save" formatted="false">Zapisz</string>
+    <string name="tile_bad_address" formatted="false">Wpisz adres, na przykład onet.pl</string>
+    <string name="tile_exists" formatted="false">Ta strona jest już na stronie startowej</string>
 </resources>

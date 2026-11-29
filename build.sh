@@ -29,6 +29,15 @@ APKSIG_VERSION="8.5.2"
 APKSIG_URL="https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/$APKSIG_VERSION/apksig-$APKSIG_VERSION.jar"
 APKSIG_SHA256="c4f6fdf2148490296f422a7eb37647ea11d1c3b02f1f2349c33ce257f3c29b1f"
 
+# Libreria Google androidx.webkit (scuro nativo delle pagine, niente X-Requested-With): solo i file che servono.
+WEBKIT_VERSION="1.12.1"
+WEBKIT_URL="https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/$WEBKIT_VERSION/webkit-$WEBKIT_VERSION.aar"
+WEBKIT_SHA256="18a0a51ad129e0c8563f031d46c8a7e61169f56ae84e562a0d75686941262111"
+ANNOTATION_URL="https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.3.0/annotation-1.3.0.jar"
+ANNOTATION_SHA256="97dc45afefe3a1e421da42b8b6e9f90491477c45fc6178203e3a5e8a05ee8553"
+CORE_URL="https://dl.google.com/dl/android/maven2/androidx/core/core/1.1.0/core-1.1.0.aar"
+CORE_SHA256="76c7cfbe596fe3c09a6983bf1c89e889299c08ac9a3b52ce5182a088d056647e"
+
 manca_strumento() {  # $1 = file da allegare, $2 = descrizione
   echo
   echo "ERRORE: non riesco a procurarmi tools/$1."
@@ -80,6 +89,40 @@ if ! unzip -l "$T/d8.jar" 'com/android/apksig/ApkSigner.class' >/dev/null 2>&1; 
   fi
   SIGN_CP="$T/d8.jar:$T/apksig.jar"
 fi
+
+if [ ! -f "$T/androidx-webkit.jar" ]; then
+  echo "==> tools/androidx-webkit.jar mancante: scarico androidx.webkit $WEBKIT_VERSION da Google Maven"
+  if curl -fsSL --retry 3 -o "$TMP_DL/webkit.aar" "$WEBKIT_URL" && hash_ok "$TMP_DL/webkit.aar" "$WEBKIT_SHA256" \
+     && unzip -q -o "$TMP_DL/webkit.aar" classes.jar -d "$TMP_DL/webkit"; then
+    mv "$TMP_DL/webkit/classes.jar" "$T/androidx-webkit.jar"
+    echo "    androidx-webkit.jar scaricato e verificato"
+  else
+    manca_strumento "androidx-webkit.jar" "classes.jar di androidx.webkit:webkit $WEBKIT_VERSION da Google Maven"
+  fi
+fi
+if [ ! -f "$T/androidx-annotation.jar" ]; then
+  echo "==> tools/androidx-annotation.jar mancante: scarico androidx.annotation 1.3.0 (serve solo a compilare)"
+  if curl -fsSL --retry 3 -o "$TMP_DL/annotation.jar" "$ANNOTATION_URL" && hash_ok "$TMP_DL/annotation.jar" "$ANNOTATION_SHA256"; then
+    mv "$TMP_DL/annotation.jar" "$T/androidx-annotation.jar"
+    echo "    androidx-annotation.jar scaricato e verificato"
+  else
+    manca_strumento "androidx-annotation.jar" "androidx.annotation:annotation 1.3.0 da Google Maven"
+  fi
+fi
+if [ ! -f "$T/androidx-core-util.jar" ]; then
+  # di androidx.core servono a androidx.webkit solo due classi: Pair e ObjectsCompat
+  echo "==> tools/androidx-core-util.jar mancante: prendo Pair e ObjectsCompat da androidx.core 1.1.0"
+  if curl -fsSL --retry 3 -o "$TMP_DL/core.aar" "$CORE_URL" && hash_ok "$TMP_DL/core.aar" "$CORE_SHA256" \
+     && unzip -q -o "$TMP_DL/core.aar" classes.jar -d "$TMP_DL/core" \
+     && (cd "$TMP_DL/core" && unzip -q -o classes.jar 'androidx/core/util/Pair.class' 'androidx/core/util/ObjectsCompat.class' \
+         && zip -q -X "$TMP_DL/core-util.jar" androidx/core/util/Pair.class androidx/core/util/ObjectsCompat.class); then
+    mv "$TMP_DL/core-util.jar" "$T/androidx-core-util.jar"
+    echo "    androidx-core-util.jar pronto e verificato"
+  else
+    manca_strumento "androidx-core-util.jar" "Pair e ObjectsCompat da androidx.core:core 1.1.0 (Google Maven)"
+  fi
+fi
+LIBS="$T/androidx-webkit.jar:$T/androidx-core-util.jar"
 
 rm -rf "$OUT"
 mkdir -p "$OUT/res" "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT/tools" "$GEN"
@@ -161,7 +204,7 @@ PY
 
 echo "==> java (javac, bytecode 8)"
 find "$APP/java" "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
-if ! javac -encoding UTF-8 --release 8 -Xlint:-options -classpath "$ANDROID_JAR" \
+if ! javac -encoding UTF-8 --release 8 -Xlint:-options -classpath "$ANDROID_JAR:$LIBS:$T/androidx-annotation.jar" \
      -d "$OUT/classes" @"$OUT/sources.txt" > "$OUT/javac.log" 2>&1; then
   grep -v 'Picked up JAVA_TOOL_OPTIONS' "$OUT/javac.log"
   echo "compilazione fallita"; exit 1
@@ -172,7 +215,8 @@ grep -v -E '^(Picked up JAVA_TOOL_OPTIONS)' "$OUT/javac.log" || true
 echo "==> dex (D8)"
 find "$OUT/classes" -name '*.class' > "$OUT/classes.txt"
 java -cp "$T/d8.jar" com.android.tools.r8.D8 --release --min-api 26 \
-  --lib "$ANDROID_JAR" --output "$OUT/dex" @"$OUT/classes.txt" 2>&1 | grep -v 'Picked up JAVA_TOOL_OPTIONS' || true
+  --lib "$ANDROID_JAR" --classpath "$T/androidx-annotation.jar" --output "$OUT/dex" \
+  @"$OUT/classes.txt" "$T/androidx-webkit.jar" "$T/androidx-core-util.jar" 2>&1 | grep -v 'Picked up JAVA_TOOL_OPTIONS' || true
 test -f "$OUT/dex/classes.dex" || { echo "D8 fallito"; exit 1; }
 rm -rf "$OUT/classes"   # le classi contengono le chiavi offuscate: non servono piu'
 

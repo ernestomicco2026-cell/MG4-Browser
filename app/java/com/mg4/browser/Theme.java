@@ -17,6 +17,8 @@ public final class Theme {
 
     /** Sfondo dei video a schermo intero: il nero della palette notte (bg 0A0B0D), uguale con entrambi i temi. */
     public static final int VIDEO_BG = 0xFF0A0B0D;
+    /** Rosso delle azioni che cancellano (Disinstalla, Elimina): lo stesso del launcher SWI68 (Confirm.DANGER). */
+    public static final int DANGER = 0xFFE5484D;
 
     public final boolean day;
     public final int bg, panel, chip, track, text, sub, glow, shadow, ok, onText, scrim, warm;
