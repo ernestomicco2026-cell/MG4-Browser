@@ -112,15 +112,27 @@ final class Api {
         }
     }
 
-    /** Apre il download di un file del repository Store; chi chiama legge lo stream e chiude la connessione. */
-    HttpURLConnection stream(String file) throws Fail {
+    /**
+     * Apre il download di un file del repository Store; chi chiama legge lo stream e chiude la connessione.
+     * Con from > 0 chiede solo il resto del file (Range): se il server lo accetta risponde 206, altrimenti 200 con il
+     * file intero, e chi chiama deve ripartire da zero. Tempo di lettura lungo: sulle reti lente dell'auto il flusso
+     * puo' fermarsi per decine di secondi senza essere caduto.
+     */
+    HttpURLConnection stream(String file, long from) throws Fail {
+        HttpURLConnection c = null;
         try {
-            HttpURLConnection c = open("/scarica?file=" + URLEncoder.encode(file, "UTF-8"));
+            c = open("/scarica?file=" + URLEncoder.encode(file, "UTF-8"));
+            c.setConnectTimeout(20000);
+            c.setReadTimeout(120000);
+            c.setRequestProperty("Accept-Encoding", "identity");   // byte esatti del file: servono per riprendere
+            if (from > 0) c.setRequestProperty("Range", "bytes=" + from + "-");
             check(c);
             return c;
         } catch (Fail f) {
+            c.disconnect();
             throw f;
         } catch (IOException e) {
+            if (c != null) c.disconnect();
             throw new Fail(0, e.toString());
         }
     }

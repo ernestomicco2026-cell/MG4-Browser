@@ -11,6 +11,11 @@
     <string name="setup_progress" formatted="true">Download: %1$d von %2$d MB</string>
     <string name="setup_installing" formatted="false">Installation… (kann eine Minute dauern)</string>
     <string name="setup_done" formatted="false">Fertig. Der Browser startet neu. Ab dem nächsten Einschalten des Autos braucht die neue Engine auch weniger Speicher.</string>
+    <string name="setup_browse" formatted="false">Weiter surfen</string>
+    <string name="update_retry" formatted="true">Langsames Netz: neuer Versuch in %1$d s (Versuch %2$d von %3$d)</string>
+    <string name="update_retry_bg" formatted="true">Web-Engine-Update: langsames Netz, neuer Versuch in %1$d s</string>
+    <string name="update_installing_bg" formatted="false">Web-Engine heruntergeladen: wird installiert. Der Browser schließt sich und öffnet sich von selbst wieder.</string>
+    <string name="update_failed_bg" formatted="false">Aktualisierung der Web-Engine fehlgeschlagen: erneut versuchen unter Einstellungen → Web-Engine.</string>
     <string name="retry" formatted="false">Erneut versuchen</string>
     <string name="err_offline" formatted="false">Keine oder unterbrochene Verbindung. Erneut versuchen: Der Download setzt dort fort, wo er aufgehört hat.</string>
     <string name="err_not_car" formatted="false">Dieses Gerät wird nicht als MG4 erkannt.</string>

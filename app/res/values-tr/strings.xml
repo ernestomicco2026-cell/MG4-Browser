@@ -11,6 +11,11 @@
     <string name="setup_progress" formatted="true">İndiriliyor: %1$d / %2$d MB</string>
     <string name="setup_installing" formatted="false">Yükleniyor… (bir dakika sürebilir)</string>
     <string name="setup_done" formatted="false">Tamamlandı. Tarayıcı yeniden başlıyor. Aracın bir sonraki çalıştırılmasından itibaren yeni motor daha az bellek de kullanacak.</string>
+    <string name="setup_browse" formatted="false">Gezinmeye devam et</string>
+    <string name="update_retry" formatted="true">Ağ yavaş: %1$d sn sonra tekrar denenecek (deneme %2$d / %3$d)</string>
+    <string name="update_retry_bg" formatted="true">Web motoru güncellemesi: ağ yavaş, %1$d sn sonra tekrar denenecek</string>
+    <string name="update_installing_bg" formatted="false">Web motoru indirildi: yükleniyor. Tarayıcı kapanıp kendiliğinden yeniden açılacak.</string>
+    <string name="update_failed_bg" formatted="false">Web motoru güncellemesi başarısız: Ayarlar → Web motoru bölümünden tekrar dene.</string>
     <string name="retry" formatted="false">Tekrar dene</string>
     <string name="err_offline" formatted="false">Bağlantı yok veya kesildi. Tekrar dene: indirme kaldığı yerden devam eder.</string>
     <string name="err_not_car" formatted="false">Bu cihaz bir MG4 aracı olarak tanınmadı.</string>

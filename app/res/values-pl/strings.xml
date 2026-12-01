@@ -11,6 +11,11 @@
     <string name="setup_progress" formatted="true">Pobieranie: %1$d z %2$d MB</string>
     <string name="setup_installing" formatted="false">Instalowanie… (może potrwać minutę)</string>
     <string name="setup_done" formatted="false">Gotowe. Przeglądarka uruchamia się ponownie. Od następnego uruchomienia samochodu nowy silnik będzie też zużywał mniej pamięci.</string>
+    <string name="setup_browse" formatted="false">Przeglądaj dalej</string>
+    <string name="update_retry" formatted="true">Wolna sieć: ponowna próba za %1$d s (próba %2$d z %3$d)</string>
+    <string name="update_retry_bg" formatted="true">Aktualizacja silnika WWW: wolna sieć, ponowna próba za %1$d s</string>
+    <string name="update_installing_bg" formatted="false">Silnik WWW pobrany: instaluję. Przeglądarka zamknie się i sama otworzy ponownie.</string>
+    <string name="update_failed_bg" formatted="false">Aktualizacja silnika WWW nie powiodła się: spróbuj ponownie w Ustawienia → Silnik WWW.</string>
     <string name="retry" formatted="false">Spróbuj ponownie</string>
     <string name="err_offline" formatted="false">Brak połączenia lub zostało przerwane. Spróbuj ponownie: pobieranie wznowi się od miejsca przerwania.</string>
     <string name="err_not_car" formatted="false">To urządzenie nie zostało rozpoznane jako samochód MG4.</string>

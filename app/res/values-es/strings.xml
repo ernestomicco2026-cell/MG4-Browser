@@ -11,6 +11,11 @@
     <string name="setup_progress" formatted="true">Descargando: %1$d de %2$d MB</string>
     <string name="setup_installing" formatted="false">Instalando… (puede tardar un minuto)</string>
     <string name="setup_done" formatted="false">Hecho. El navegador se reinicia. Desde el próximo arranque del coche el nuevo motor usará además menos memoria.</string>
+    <string name="setup_browse" formatted="false">Seguir navegando</string>
+    <string name="update_retry" formatted="true">Red lenta: reintento en %1$d s (intento %2$d de %3$d)</string>
+    <string name="update_retry_bg" formatted="true">Actualización del motor web: red lenta, reintento en %1$d s</string>
+    <string name="update_installing_bg" formatted="false">Motor web descargado: lo instalo. El navegador se cerrará y se volverá a abrir solo.</string>
+    <string name="update_failed_bg" formatted="false">La actualización del motor web ha fallado: reinténtalo en Ajustes → Motor web.</string>
     <string name="retry" formatted="false">Reintentar</string>
     <string name="err_offline" formatted="false">Sin conexión o conexión interrumpida. Reintenta: la descarga sigue donde se quedó.</string>
     <string name="err_not_car" formatted="false">Este dispositivo no se reconoce como un coche MG4.</string>

@@ -11,6 +11,11 @@
     <string name="setup_progress" formatted="true">A transferir: %1$d de %2$d MB</string>
     <string name="setup_installing" formatted="false">A instalar… (pode demorar um minuto)</string>
     <string name="setup_done" formatted="false">Feito. O navegador vai reiniciar. A partir do próximo arranque do carro o novo motor também usará menos memória.</string>
+    <string name="setup_browse" formatted="false">Continuar a navegar</string>
+    <string name="update_retry" formatted="true">Rede lenta: tento de novo em %1$d s (tentativa %2$d de %3$d)</string>
+    <string name="update_retry_bg" formatted="true">Atualização do motor web: rede lenta, tento de novo em %1$d s</string>
+    <string name="update_installing_bg" formatted="false">Motor web transferido: a instalar. O navegador fecha e volta a abrir sozinho.</string>
+    <string name="update_failed_bg" formatted="false">A atualização do motor web falhou: tenta de novo em Definições → Motor web.</string>
     <string name="retry" formatted="false">Tentar de novo</string>
     <string name="err_offline" formatted="false">Sem ligação ou ligação interrompida. Tenta de novo: a transferência continua onde parou.</string>
     <string name="err_not_car" formatted="false">Este dispositivo não é reconhecido como um carro MG4.</string>

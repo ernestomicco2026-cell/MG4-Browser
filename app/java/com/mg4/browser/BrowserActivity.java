@@ -66,8 +66,10 @@ import java.io.FileOutputStream;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
  * MG4 Browser: schede, preferiti, cronologia, pagina iniziale a riquadri, video a schermo intero, sito desktop,
@@ -119,6 +121,10 @@ public class BrowserActivity extends Activity {
     private Data data;
     private DriveGuard drive;
     private boolean webReady;
+    /** Stato dell'aggiornamento del motore web in corso (per le impostazioni mentre si naviga). */
+    private volatile String updState;
+    /** Il browser e' davanti (tra onResume e onPause): solo allora si riapre da solo dopo l'aggiornamento. */
+    private boolean foreground;
 
     private FrameLayout root, content, fullscreen, sheet;
     private LinearLayout column;
@@ -189,6 +195,7 @@ public class BrowserActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        foreground = true;
         goFullscreen();
         if (!webReady) return;
         Theme now = Theme.resolve(this, prefs);
@@ -221,6 +228,7 @@ public class BrowserActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        foreground = false;
         main.removeCallbacks(themeCheck);
         drive.stop();
         if (tab != null && tab.web != null) tab.web.onPause();
@@ -233,7 +241,7 @@ public class BrowserActivity extends Activity {
         super.onDestroy();
         if (recognizer != null) recognizer.destroy();
         for (Tab x : tabs) if (x.web != null) x.web.destroy();
-        net.shutdownNow();
+        net.shutdown();   // senza interrompere: un aggiornamento del motore in corso deve poter finire
     }
 
     @Override
@@ -392,7 +400,10 @@ public class BrowserActivity extends Activity {
         card.addView(buttons, btlp);
         final TextView later = button(L.s(R.string.setup_later), false);
         final TextView go = button(L.s(R.string.setup_go), true);
+        final TextView browse = button(L.s(R.string.setup_browse), false);   // durante il download
+        browse.setVisibility(View.GONE);
         buttons.addView(later);
+        buttons.addView(browse);
         View gap = new View(this);
         buttons.addView(gap, new LinearLayout.LayoutParams(Ui.dp(20), 1));
         buttons.addView(go);
@@ -402,10 +413,15 @@ public class BrowserActivity extends Activity {
             prefs.edit().putBoolean("setup_later", true).apply();
             startBrowser(getIntent());
         });
+        browse.setOnClickListener(v -> {
+            Diag.line("webview.aggiorna", "si continua a navigare durante il download");
+            startBrowser(getIntent());
+        });
         go.setOnClickListener(v -> {
             go.setEnabled(false);
             go.setAlpha(0.5f);
             later.setVisibility(View.GONE);
+            browse.setVisibility(View.VISIBLE);
             bar.setVisibility(View.VISIBLE);
             status.setText(L.s(R.string.setup_connecting));
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -416,11 +432,53 @@ public class BrowserActivity extends Activity {
                     return;   // un download e' gia' in corso (app riaperta): continua quello
                 }
                 try {
-                    WebViewUpdate.run(this, (done, total) -> main.post(() -> {
-                        bar.setProgress((int) (done * 1000 / Math.max(1, total)));
-                        status.setText(done >= total ? L.s(R.string.setup_installing)
-                                : L.f(R.string.setup_progress, done / 1048576, total / 1048576));
-                    }));
+                    WebViewUpdate.run(this, new WebViewUpdate.Listener() {
+                        @Override
+                        public void progress(long done, long total) {
+                            main.post(() -> {
+                                String txt = done >= total ? L.s(R.string.setup_installing)
+                                        : L.f(R.string.setup_progress, done / 1048576, total / 1048576);
+                                updState = txt;
+                                if (webReady) return;
+                                bar.setProgress((int) (done * 1000 / Math.max(1, total)));
+                                status.setText(txt);
+                            });
+                        }
+
+                        @Override
+                        public void retrying(int attempt, int max, int seconds) {
+                            main.post(() -> {
+                                String txt = L.f(R.string.update_retry, seconds, attempt, max);
+                                updState = txt;
+                                if (webReady) showBanner(L.f(R.string.update_retry_bg, seconds), 6000);
+                                else status.setText(txt);
+                            });
+                        }
+
+                        @Override
+                        public void installing() {
+                            // si sta navigando col motore vecchio: Android chiudera' il browser quando cambia il motore,
+                            // quindi prima si salvano le schede e si prenota la riapertura
+                            CountDownLatch saved = new CountDownLatch(1);
+                            main.post(() -> {
+                                updState = L.s(R.string.setup_installing);
+                                if (webReady) {
+                                    if (!isDestroyed()) saveTabs();
+                                    if (foreground) relaunchLater(90_000);   // mai sopra un'altra app (es. navigatore)
+                                    showBanner(L.s(R.string.update_installing_bg), 0);
+                                } else {
+                                    browse.setVisibility(View.GONE);
+                                    status.setText(updState);
+                                }
+                                saved.countDown();
+                            });
+                            try {
+                                saved.await(3, TimeUnit.SECONDS);
+                            } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                            }
+                        }
+                    });
                 } catch (WebViewUpdate.Fail f) {
                     err = f.code == 0 ? L.s(R.string.err_offline)
                             : f.code == 403 ? L.s(R.string.err_not_car)
@@ -440,6 +498,18 @@ public class BrowserActivity extends Activity {
                 }
                 main.post(() -> {
                     getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    updState = null;
+                    if (webReady) {   // si stava navigando: niente schermata, solo un avviso
+                        if (fe == null) {
+                            prefs.edit().remove("setup_later").apply();
+                            showBanner(L.s(R.string.setup_done), 0);
+                            main.postDelayed(this::restart, 1500);
+                        } else {
+                            cancelRelaunch();
+                            showBanner(L.s(R.string.update_failed_bg), 8000);
+                        }
+                        return;
+                    }
                     if (fe == null) {
                         status.setText(L.s(R.string.setup_done));
                         bar.setProgress(1000);
@@ -451,6 +521,7 @@ public class BrowserActivity extends Activity {
                         go.setEnabled(true);
                         go.setAlpha(1f);
                         later.setVisibility(View.VISIBLE);
+                        browse.setVisibility(View.GONE);
                     }
                 });
             });
@@ -460,11 +531,23 @@ public class BrowserActivity extends Activity {
 
     /** Riavvia l'app: dopo il cambio di motore web la WebView va caricata da zero. */
     private void restart() {
-        Intent i = getPackageManager().getLaunchIntentForPackage(getPackageName());
-        PendingIntent pi = PendingIntent.getActivity(this, 1, i, PendingIntent.FLAG_CANCEL_CURRENT);
-        ((AlarmManager) getSystemService(ALARM_SERVICE)).set(AlarmManager.RTC, System.currentTimeMillis() + 500, pi);
+        if (foreground) relaunchLater(500);   // se si e' passati a un'altra app, il browser non le compare sopra
         finishAffinity();
         android.os.Process.killProcess(android.os.Process.myPid());
+    }
+
+    /** Riapre il browser tra ms millisecondi, anche se nel frattempo il processo viene chiuso. */
+    private void relaunchLater(long ms) {
+        ((AlarmManager) getSystemService(ALARM_SERVICE)).set(AlarmManager.RTC, System.currentTimeMillis() + ms, relaunchIntent());
+    }
+
+    private void cancelRelaunch() {
+        ((AlarmManager) getSystemService(ALARM_SERVICE)).cancel(relaunchIntent());
+    }
+
+    private PendingIntent relaunchIntent() {
+        Intent i = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        return PendingIntent.getActivity(this, 1, i, PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     /** Da Impostazioni: salva le schede e riparte dalla schermata di aggiornamento, prima di caricare il motore. */
@@ -746,7 +829,7 @@ public class BrowserActivity extends Activity {
         String u = toUrl(text);
         unfocus();
         if (u == null) return;
-        tab.autoHttps = u.startsWith("https://") && !text.trim().toLowerCase().startsWith("https://")
+        tab.autoHttps = u.startsWith("https://") && !text.trim().toLowerCase(java.util.Locale.ROOT).startsWith("https://")
                 && !u.startsWith(ENGINES[Math.max(0, Math.min(ENGINES.length - 1, prefs.getInt("engine", 0)))][1]) ? u : null;
         load(tab, u);
     }
@@ -2162,7 +2245,10 @@ public class BrowserActivity extends Activity {
         LinearLayout g = group(L.s(R.string.engine));
         PackageInfo wv = WebViewUpdate.current(this);
         infoItem(g, L.s(R.string.engine_active), wv == null ? "?" : wv.versionName);
-        if (WebViewUpdate.needed(this)) {
+        if (WebViewUpdate.running()) {   // download in corso mentre si naviga: niente pulsante (riavvierebbe l'app)
+            String st = updState;
+            infoItem(g, L.s(R.string.engine_state), st != null ? st : L.s(R.string.setup_connecting));
+        } else if (WebViewUpdate.needed(this)) {
             buttonItem(g, L.s(R.string.engine_update), L.s(R.string.engine_update_sub), L.s(R.string.setup_go), false,
                     this::updateEngineNow);
         } else if (wv != null && WebViewUpdate.code(wv) >= WebViewUpdate.TARGET_CODE) {

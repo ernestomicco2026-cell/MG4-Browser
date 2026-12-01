@@ -1,7 +1,7 @@
 {
-  "version": "0.3.0",
-  "apk": "releases/MG4Browser-0.3.0.apk",
-  "size": 211505,
-  "sha256": "6b491423550016b1407b1ffdc2047042005078ece626a4c3312b04fdc291cd57",
-  "notes": "Impostazioni nuove come nelle altre app MG4, pagina iniziale modificabile, pagine scure vere e blocco pubblicità aggiornabile."
+  "version": "0.3.1",
+  "apk": "releases/MG4Browser-0.3.1.apk",
+  "size": 219697,
+  "sha256": "a178cb70cae076340e9b71e9b0e39692cd5b994ee8a25916052bdca7b477c1d0",
+  "notes": "Aggiornamento del motore web più robusto sulle reti lente: ogni pezzo si riprova da solo e intanto si può navigare."
 }

@@ -127,7 +127,14 @@ final class AdBlock {
             try {
                 code = h.getResponseCode();
             } catch (Exception e) {
-                Diag.line("adblock.elenco", "non scaricato (rete) · " + (remote.isEmpty() ? "solo l'elenco dell'app" : "uso l'ultimo scaricato"));
+                // senza rete si riprova a ogni avvio, ma nel log basta una riga al giorno
+                SharedPreferences p = c.getSharedPreferences("browser", Context.MODE_PRIVATE);
+                String today = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new java.util.Date());
+                if (!today.equals(p.getString("adblock_net_log", ""))) {
+                    p.edit().putString("adblock_net_log", today).apply();
+                    Diag.line("adblock.elenco", "non scaricato (rete) · " + (remote.isEmpty() ? "solo l'elenco dell'app" : "uso l'ultimo scaricato")
+                            + " · riprovo ai prossimi avvii");
+                }
                 return false;
             }
             if (code != 200) {
@@ -190,7 +197,7 @@ final class AdBlock {
     static boolean blocked(Uri u) {
         String h = u == null ? null : u.getHost();
         if (h == null) return false;
-        h = h.toLowerCase();
+        h = h.toLowerCase(Locale.ROOT);   // non la lingua del telefono: in turco "I" diventerebbe "ı"
         while (true) {
             if (HOSTS.contains(h) || remote.contains(h)) return true;
             int dot = h.indexOf('.');

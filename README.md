@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-<a href="releases/MG4Browser-0.3.0.apk"><img alt="Scarica / Download 0.3.0" src="https://img.shields.io/badge/Scarica%20%2F%20Download-0.3.0-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
+<a href="releases/MG4Browser-0.3.1.apk"><img alt="Scarica / Download 0.3.1" src="https://img.shields.io/badge/Scarica%20%2F%20Download-0.3.1-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
 <a href="https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT"><img alt="Sostieni il progetto con PayPal · Support the project with PayPal" src="https://img.shields.io/badge/Sostieni%20%2F%20Support-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white"></a>
 </p>
 
@@ -79,7 +79,9 @@ Le pagine web sull'auto le disegna **Android System WebView**. Sulla MG4 è la *
 non funzionano più. Al primo avvio MG4 Browser installa la **versione 138**, la più recente che gira su Android 9.
 
 - Il download è di **circa 240 MB** e si fa **una volta sola**. Meglio farlo **ad auto ferma** e con una **buona connessione**.
-- Se la rete cade, il download riparte da dove si era fermato.
+- Se la rete è lenta o cade, il browser **riprova da solo** lo stesso pezzo (fino a 5 volte, aspettando un po' di più
+  ogni volta) e intanto puoi **continuare a navigare**. Se proprio non va, con "Riprova" il download riparte dal pezzo
+  a cui era arrivato.
 - Si può rimandare con "Più tardi" e farlo dopo da **Impostazioni → Motore web**.
 - Finito l'aggiornamento, il browser si riavvia da solo. **Conviene poi riavviare l'infotainment**: da lì il nuovo motore
   usa anche meno memoria.
@@ -93,8 +95,8 @@ per scaricare tutte le app MG4. Se usi MG4 Launcher, lo Store è già sull'auto.
 
 ### Installazione
 1. **Da MG4 Store** (consigliato): apri lo Store, cerca MG4 Browser e tocca **Installa**.
-2. **Con una chiavetta USB**: copia `MG4Browser-0.3.0.apk` sulla chiavetta e aprilo dal gestore file dell'auto.
-3. **Con adb**: `adb install -r -f MG4Browser-0.3.0.apk`
+2. **Con una chiavetta USB**: copia `MG4Browser-0.3.1.apk` sulla chiavetta e aprilo dal gestore file dell'auto.
+3. **Con adb**: `adb install -r -f MG4Browser-0.3.1.apk`
 
 ### Aggiornamenti
 Gli aggiornamenti arrivano da **MG4 Store**, che avvisa quando c'è una versione nuova. In alternativa scarica l'APK
@@ -126,6 +128,11 @@ Anche solo **2 €** sono un aiuto prezioso per continuare a sviluppare e provar
 [![Offrimi un caffè con PayPal](https://img.shields.io/badge/Offrimi%20un%20caff%C3%A8-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT)
 
 ### Versioni
+
+#### 0.3.1
+- Aggiornamento del motore web più robusto sulle reti lente: ogni pezzo si riprova da solo fino a 5 volte, riprendendo
+  dal punto in cui si era fermato quando il server lo permette; intanto si può continuare a navigare.
+- Elenco del blocco pubblicità: senza rete una sola riga di log al giorno.
 
 #### 0.3.0
 - **Impostazioni** nuove, come in tutte le app MG4: sei sezioni a sinistra (Navigazione, Privacy, Video e schermo,
@@ -172,7 +179,9 @@ websites no longer work with it. On first launch MG4 Browser installs **version 
 Android 9.
 
 - The download is **about 240 MB** and happens **only once**. Do it **with the car parked** and a **good connection**.
-- If the connection drops, the download resumes where it stopped.
+- If the network is slow or drops, the browser **retries the same piece by itself** (up to 5 times, waiting a bit
+  longer each time) and meanwhile you can **keep browsing**. If it still fails, "Try again" resumes from the piece it
+  had reached.
 - You can postpone it with "Later" and run it later from **Settings → Web engine**.
 - When the update is done, the browser restarts by itself. **Then restart the infotainment**: from then on the new
   engine also uses less memory.
@@ -186,8 +195,8 @@ need to download all the MG4 apps. If you use MG4 Launcher, the Store is already
 
 ### Installation
 1. **From MG4 Store** (recommended): open the Store, find MG4 Browser and tap **Install**.
-2. **With a USB stick**: copy `MG4Browser-0.3.0.apk` to the stick and open it from the car's file manager.
-3. **With adb**: `adb install -r -f MG4Browser-0.3.0.apk`
+2. **With a USB stick**: copy `MG4Browser-0.3.1.apk` to the stick and open it from the car's file manager.
+3. **With adb**: `adb install -r -f MG4Browser-0.3.1.apk`
 
 ### Updates
 Updates come from **MG4 Store**, which tells you when a new version is out. Otherwise download the latest APK from
@@ -219,6 +228,11 @@ Even just **€2** is a precious help to keep developing and testing new version
 [![Buy me a coffee with PayPal](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT)
 
 ### Changelog
+#### 0.3.1
+- More robust web engine update on slow networks: each piece is retried automatically up to 5 times, resuming from
+  where it stopped when the server allows it; meanwhile you can keep browsing.
+- Ad-blocking list: without network, only one log line per day.
+
 
 #### 0.3.0
 - New **settings**, like every MG4 app: six sections on the left (Browsing, Privacy, Video and screen, Web engine,

@@ -11,6 +11,11 @@
     <string name="setup_progress" formatted="true">Downloading: %1$d of %2$d MB</string>
     <string name="setup_installing" formatted="false">Installing… (this may take a minute)</string>
     <string name="setup_done" formatted="false">Done. The browser is restarting. From the next time the car is switched on, the new engine will also use less memory.</string>
+    <string name="setup_browse" formatted="false">Keep browsing</string>
+    <string name="update_retry" formatted="true">Slow network: retrying in %1$d s (attempt %2$d of %3$d)</string>
+    <string name="update_retry_bg" formatted="true">Web engine update: slow network, retrying in %1$d s</string>
+    <string name="update_installing_bg" formatted="false">Web engine downloaded: installing it. The browser will close and reopen by itself.</string>
+    <string name="update_failed_bg" formatted="false">Web engine update failed: try again from Settings → Web engine.</string>
     <string name="retry" formatted="false">Try again</string>
     <string name="err_offline" formatted="false">No connection or connection lost. Try again: the download resumes where it stopped.</string>
     <string name="err_not_car" formatted="false">This device is not recognised as an MG4 car.</string>
