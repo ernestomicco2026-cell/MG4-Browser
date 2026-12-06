@@ -13,6 +13,13 @@
     <string name="setup_done" formatted="false">Gotowe. Przeglądarka uruchamia się ponownie. Od następnego uruchomienia samochodu nowy silnik będzie też zużywał mniej pamięci.</string>
     <string name="setup_browse" formatted="false">Przeglądaj dalej</string>
     <string name="update_retry" formatted="true">Wolna sieć: ponowna próba za %1$d s (próba %2$d z %3$d)</string>
+    <string name="update_wifi_bg" formatted="false">Jesteś w sieci Wi-Fi: silnik WWW pobiera się sam. Możesz dalej przeglądać.</string>
+    <string name="data_download" formatted="false">Pobierz</string>
+    <string name="data_ask" formatted="true">Korzystasz z danych komórkowych auta, które mają mało MB. Pobrać mimo to %1$d MB?</string>
+    <string name="data_webview_body" formatted="true">Aby korzystać z przeglądarki, trzeba zaktualizować silnik WWW (%1$d MB). Połącz się z Wi-Fi albo pobierz przez dane auta, które mają mało MB.</string>
+    <string name="data_wait_wifi" formatted="false">Silnik WWW pobierze się sam, gdy tylko połączysz się z Wi-Fi.</string>
+    <string name="data_ask_title" formatted="false">Przy danych komórkowych: najpierw zapytaj</string>
+    <string name="data_ask_sub" formatted="false">Silnik WWW pobiera się sam przez Wi-Fi; przez dane auta najpierw pyta</string>
     <string name="update_retry_bg" formatted="true">Aktualizacja silnika WWW: wolna sieć, ponowna próba za %1$d s</string>
     <string name="update_installing_bg" formatted="false">Silnik WWW pobrany: instaluję. Przeglądarka zamknie się i sama otworzy ponownie.</string>
     <string name="update_failed_bg" formatted="false">Aktualizacja silnika WWW nie powiodła się: spróbuj ponownie w Ustawienia → Silnik WWW.</string>

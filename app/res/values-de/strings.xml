@@ -13,6 +13,13 @@
     <string name="setup_done" formatted="false">Fertig. Der Browser startet neu. Ab dem nächsten Einschalten des Autos braucht die neue Engine auch weniger Speicher.</string>
     <string name="setup_browse" formatted="false">Weiter surfen</string>
     <string name="update_retry" formatted="true">Langsames Netz: neuer Versuch in %1$d s (Versuch %2$d von %3$d)</string>
+    <string name="update_wifi_bg" formatted="false">Du bist im WLAN: Die Web-Engine lädt sich von selbst. Du kannst weiter surfen.</string>
+    <string name="data_download" formatted="false">Herunterladen</string>
+    <string name="data_ask" formatted="true">Du nutzt die Datenverbindung des Autos, die nur wenige MB hat. Trotzdem %1$d MB herunterladen?</string>
+    <string name="data_webview_body" formatted="true">Für den Browser muss die Web-Engine aktualisiert werden (%1$d MB). Verbinde dich mit einem WLAN oder lade über die Datenverbindung des Autos, die nur wenige MB hat.</string>
+    <string name="data_wait_wifi" formatted="false">Die Web-Engine lädt sich von selbst, sobald du im WLAN bist.</string>
+    <string name="data_ask_title" formatted="false">Bei mobilen Daten: vorher fragen</string>
+    <string name="data_ask_sub" formatted="false">Die Web-Engine lädt im WLAN von selbst; über die Autodaten fragt sie vorher</string>
     <string name="update_retry_bg" formatted="true">Web-Engine-Update: langsames Netz, neuer Versuch in %1$d s</string>
     <string name="update_installing_bg" formatted="false">Web-Engine heruntergeladen: wird installiert. Der Browser schließt sich und öffnet sich von selbst wieder.</string>
     <string name="update_failed_bg" formatted="false">Aktualisierung der Web-Engine fehlgeschlagen: erneut versuchen unter Einstellungen → Web-Engine.</string>

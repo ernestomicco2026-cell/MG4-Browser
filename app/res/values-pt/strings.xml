@@ -13,6 +13,13 @@
     <string name="setup_done" formatted="false">Feito. O navegador vai reiniciar. A partir do próximo arranque do carro o novo motor também usará menos memória.</string>
     <string name="setup_browse" formatted="false">Continuar a navegar</string>
     <string name="update_retry" formatted="true">Rede lenta: tento de novo em %1$d s (tentativa %2$d de %3$d)</string>
+    <string name="update_wifi_bg" formatted="false">Estás em Wi-Fi: o motor web transfere-se sozinho. Podes continuar a navegar.</string>
+    <string name="data_download" formatted="false">Transferir</string>
+    <string name="data_ask" formatted="true">Estás ligado com os dados do carro, que tem poucos MB. Transfiro mesmo assim %1$d MB?</string>
+    <string name="data_webview_body" formatted="true">Para usar o navegador é preciso atualizar o motor web (%1$d MB). Liga-te a uma rede Wi-Fi ou transfere com os dados do carro, que tem poucos MB.</string>
+    <string name="data_wait_wifi" formatted="false">O motor web será transferido sozinho assim que estiveres em Wi-Fi.</string>
+    <string name="data_ask_title" formatted="false">Com dados móveis: perguntar antes</string>
+    <string name="data_ask_sub" formatted="false">O motor web transfere sozinho em Wi-Fi; com os dados do carro pergunta antes</string>
     <string name="update_retry_bg" formatted="true">Atualização do motor web: rede lenta, tento de novo em %1$d s</string>
     <string name="update_installing_bg" formatted="false">Motor web transferido: a instalar. O navegador fecha e volta a abrir sozinho.</string>
     <string name="update_failed_bg" formatted="false">A atualização do motor web falhou: tenta de novo em Definições → Motor web.</string>

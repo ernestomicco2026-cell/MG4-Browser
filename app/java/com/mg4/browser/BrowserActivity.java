@@ -17,6 +17,9 @@ import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -123,6 +126,19 @@ public class BrowserActivity extends Activity {
     private boolean webReady;
     /** Stato dell'aggiornamento del motore web in corso (per le impostazioni mentre si naviga). */
     private volatile String updState;
+    /** Rete vista l'ultima volta (Rete.WIFI / DATI / NESSUNA) e il suo osservatore. */
+    private int netType;
+    private ConnectivityManager.NetworkCallback netCallback;
+    /** "Più tardi" alla domanda dei dati in questa apertura: niente altre domande da sole fino al Wi-Fi. */
+    private boolean dataRefused;
+    private long lastUpdateFail;
+    private Dialog dataDialog;
+    /** Viste della schermata del motore web (null quando non c'e'). */
+    private View setupRoot;
+    private TextView setupBody, setupStatus, setupGo, setupLater, setupBrowse;
+    private ProgressBar setupBar;
+    private boolean setupAsking;
+    private String setupBodyText;
     /** Il browser e' davanti (tra onResume e onPause): solo allora si riapre da solo dopo l'aggiornamento. */
     private boolean foreground;
 
@@ -157,11 +173,73 @@ public class BrowserActivity extends Activity {
         drive = new DriveGuard(this, this::onMoving);
         t = Theme.resolve(this, prefs);
 
-        boolean ask = WebViewUpdate.needed(this)
-                && (prefs.getBoolean("setup_now", false) || !prefs.getBoolean("setup_later", false));
+        netType = Rete.now(this);
+        watchNetwork();
+        boolean needed = WebViewUpdate.needed(this);
+        boolean now = prefs.getBoolean("setup_now", false);
         prefs.edit().remove("setup_now").apply();
-        if (ask) showSetup();
-        else startBrowser(getIntent());
+        if (needed && (now || !prefs.getBoolean("setup_later", false))) {
+            // schermata del motore web: in Wi-Fi il download parte da solo, con i dati si chiede (dopo aver letto
+            // l'elenco, pochi kB, per dire quanti MB servono)
+            showSetup();
+            beginUpdate(false, now ? "da Impostazioni" : "primo avvio");
+        } else {
+            startBrowser(getIntent());
+            // rimandato con "Più tardi": in Wi-Fi si scarica comunque da solo, in sottofondo
+            if (needed && netType == Rete.WIFI) beginUpdate(false, "wifi all'avvio");
+        }
+    }
+
+    /** Segue i cambi di rete: Wi-Fi tornato = il download riparte da solo; Wi-Fi perso = il download si ferma da se'. */
+    private void watchNetwork() {
+        String ok;
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            if (cm == null) {
+                Diag.line("verifica.rete", "non disponibile su questa auto (ConnectivityManager assente) · si tratta tutto come dati");
+                return;
+            }
+            netCallback = new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(Network n) {
+                    main.post(BrowserActivity.this::onNetChange);
+                }
+
+                @Override
+                public void onCapabilitiesChanged(Network n, NetworkCapabilities nc) {
+                    main.post(BrowserActivity.this::onNetChange);
+                }
+
+                @Override
+                public void onLost(Network n) {
+                    main.post(BrowserActivity.this::onNetChange);
+                }
+            };
+            cm.registerDefaultNetworkCallback(netCallback);
+            ok = "✓";
+        } catch (Throwable e) {
+            netCallback = null;
+            ok = "✗ controllo del cambio rete non attivo (" + e.getClass().getSimpleName() + ")";
+        }
+        Diag.line("verifica.rete", ok + " rete adesso: " + Rete.name(netType) + " (" + Rete.how(this) + ")"
+                + " · domanda coi dati " + (Rete.askOnData(this) ? "accesa" : "spenta")
+                + (ok.equals("✓") ? " · controllo del cambio rete attivo" : ""));
+    }
+
+    private void onNetChange() {
+        int n = Rete.now(this);
+        if (n == netType) return;   // le reti avvisano spesso: conta solo il cambio di tipo
+        int was = netType;
+        netType = n;
+        Diag.line("aggiornamento.rete", "rete cambiata: " + Rete.name(was) + " → " + Rete.name(n)
+                + (WebViewUpdate.running() ? " · download in corso" : ""));
+        if (isDestroyed() || WebViewUpdate.running() || !WebViewUpdate.needed(this)) return;
+        if (n == Rete.WIFI) {
+            // in Wi-Fi il motore si scarica da solo; dopo un errore si aspetta un po' prima di riprovare da soli
+            if (setupVisible() || System.currentTimeMillis() - lastUpdateFail > 10 * 60_000L) beginUpdate(false, "wifi tornato");
+        } else if (n == Rete.DATI && setupVisible() && !setupAsking && !dataRefused) {
+            beginUpdate(false, "rete dati sulla schermata del motore");   // fara' la domanda con i MB
+        }
     }
 
     /** Righe di avvio e invii in sospeso (crash della volta prima, coda dei log). Niente dati di navigazione. */
@@ -242,6 +320,14 @@ public class BrowserActivity extends Activity {
         if (recognizer != null) recognizer.destroy();
         for (Tab x : tabs) if (x.web != null) x.web.destroy();
         net.shutdown();   // senza interrompere: un aggiornamento del motore in corso deve poter finire
+        if (netCallback != null) {
+            try {
+                ((ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).unregisterNetworkCallback(netCallback);
+            } catch (Exception ignored) {
+            }
+            netCallback = null;
+        }
+        if (dataDialog != null) dataDialog.dismiss();
     }
 
     @Override
@@ -355,7 +441,7 @@ public class BrowserActivity extends Activity {
 
     // ---------------------------------------------------------------- aggiornamento del motore web
 
-    /** Schermata del primo avvio: va mostrata prima di creare qualunque WebView (il motore vecchio non si carica). */
+    /** Schermata del motore web: va mostrata prima di creare qualunque WebView (il motore vecchio non si carica). */
     private void showSetup() {
         PackageInfo cur = WebViewUpdate.current(this);
         String curName = cur == null ? "?" : cur.versionName;
@@ -375,158 +461,255 @@ public class BrowserActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, Ui.dp(18), 0, Ui.dp(14));
         card.addView(title);
-        TextView body = Ui.text(this, L.f(R.string.setup_body, curName, WebViewUpdate.TARGET_NAME), 19, t.sub, false);
-        body.setGravity(Gravity.CENTER);
-        body.setLineSpacing(0, 1.25f);
-        card.addView(body);
+        setupBodyText = L.f(R.string.setup_body, curName, WebViewUpdate.TARGET_NAME);
+        setupBody = Ui.text(this, setupBodyText, 19, t.sub, false);
+        setupBody.setGravity(Gravity.CENTER);
+        setupBody.setLineSpacing(0, 1.25f);
+        card.addView(setupBody);
 
-        final ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        bar.setMax(1000);
-        bar.setProgressTintList(ColorStateList.valueOf(t.text));
-        bar.setProgressBackgroundTintList(ColorStateList.valueOf(t.track));
-        bar.setVisibility(View.GONE);
+        setupBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        setupBar.setMax(1000);
+        setupBar.setProgressTintList(ColorStateList.valueOf(t.text));
+        setupBar.setProgressBackgroundTintList(ColorStateList.valueOf(t.track));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(10));
         blp.topMargin = Ui.dp(30);
-        card.addView(bar, blp);
-        final TextView status = Ui.text(this, "", 17, t.sub, false);
-        status.setGravity(Gravity.CENTER);
-        status.setPadding(0, Ui.dp(12), 0, 0);
-        card.addView(status);
+        card.addView(setupBar, blp);
+        setupStatus = Ui.text(this, L.s(R.string.setup_connecting), 17, t.sub, false);
+        setupStatus.setGravity(Gravity.CENTER);
+        setupStatus.setPadding(0, Ui.dp(12), 0, 0);
+        card.addView(setupStatus);
 
         LinearLayout buttons = Ui.row(this);
         buttons.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams btlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         btlp.topMargin = Ui.dp(30);
         card.addView(buttons, btlp);
-        final TextView later = button(L.s(R.string.setup_later), false);
-        final TextView go = button(L.s(R.string.setup_go), true);
-        final TextView browse = button(L.s(R.string.setup_browse), false);   // durante il download
-        browse.setVisibility(View.GONE);
-        buttons.addView(later);
-        buttons.addView(browse);
+        setupLater = button(L.s(R.string.setup_later), true);   // "Più tardi" e' la scelta di serie
+        setupBrowse = button(L.s(R.string.setup_browse), false);
+        setupGo = button(L.s(R.string.data_download), false);
+        buttons.addView(setupLater);
+        buttons.addView(setupBrowse);
         View gap = new View(this);
         buttons.addView(gap, new LinearLayout.LayoutParams(Ui.dp(20), 1));
-        buttons.addView(go);
+        buttons.addView(setupGo);
 
-        later.setOnClickListener(v -> {
-            Diag.line("webview.aggiorna", "rimandato dall'utente (Più tardi)");
+        setupLater.setOnClickListener(v -> {
+            if (setupAsking) {
+                dataRefused = true;
+                Diag.line("aggiornamento.rete", Rete.name(netType) + " · webview · rifiutato (Più tardi) · si aspetta il Wi-Fi");
+            } else {
+                Diag.line("webview.aggiorna", "rimandato dall'utente (Più tardi)");
+            }
             prefs.edit().putBoolean("setup_later", true).apply();
             startBrowser(getIntent());
         });
-        browse.setOnClickListener(v -> {
+        setupBrowse.setOnClickListener(v -> {
             Diag.line("webview.aggiorna", "si continua a navigare durante il download");
             startBrowser(getIntent());
         });
-        go.setOnClickListener(v -> {
-            go.setEnabled(false);
-            go.setAlpha(0.5f);
-            later.setVisibility(View.GONE);
-            browse.setVisibility(View.VISIBLE);
-            bar.setVisibility(View.VISIBLE);
-            status.setText(L.s(R.string.setup_connecting));
-            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            net.execute(() -> {
-                String err = null;
-                if (!WebViewUpdate.start()) {
-                    main.post(() -> status.setText(L.s(R.string.setup_connecting)));
-                    return;   // un download e' gia' in corso (app riaperta): continua quello
-                }
-                try {
-                    WebViewUpdate.run(this, new WebViewUpdate.Listener() {
-                        @Override
-                        public void progress(long done, long total) {
-                            main.post(() -> {
-                                String txt = done >= total ? L.s(R.string.setup_installing)
-                                        : L.f(R.string.setup_progress, done / 1048576, total / 1048576);
-                                updState = txt;
-                                if (webReady) return;
-                                bar.setProgress((int) (done * 1000 / Math.max(1, total)));
-                                status.setText(txt);
-                            });
-                        }
+        setupGo.setOnClickListener(v -> {
+            if (setupAsking) Diag.line("aggiornamento.rete", Rete.name(netType) + " · webview · accettato (Scarica)");
+            beginUpdate(setupAsking, setupAsking ? "ok per i dati" : "Riprova");
+        });
+        setupRoot = r;
+        setupProgress();
+        setContentView(r);
+    }
 
-                        @Override
-                        public void retrying(int attempt, int max, int seconds) {
-                            main.post(() -> {
-                                String txt = L.f(R.string.update_retry, seconds, attempt, max);
-                                updState = txt;
-                                if (webReady) showBanner(L.f(R.string.update_retry_bg, seconds), 6000);
-                                else status.setText(txt);
-                            });
-                        }
+    private boolean setupVisible() {
+        return setupRoot != null && !webReady;
+    }
 
-                        @Override
-                        public void installing() {
-                            // si sta navigando col motore vecchio: Android chiudera' il browser quando cambia il motore,
-                            // quindi prima si salvano le schede e si prenota la riapertura
-                            CountDownLatch saved = new CountDownLatch(1);
-                            main.post(() -> {
-                                updState = L.s(R.string.setup_installing);
-                                if (webReady) {
-                                    if (!isDestroyed()) saveTabs();
-                                    if (foreground) relaunchLater(90_000);   // mai sopra un'altra app (es. navigatore)
-                                    showBanner(L.s(R.string.update_installing_bg), 0);
-                                } else {
-                                    browse.setVisibility(View.GONE);
-                                    status.setText(updState);
-                                }
-                                saved.countDown();
-                            });
-                            try {
-                                saved.await(3, TimeUnit.SECONDS);
-                            } catch (InterruptedException e) {
-                                Thread.currentThread().interrupt();
-                            }
-                        }
-                    });
-                } catch (WebViewUpdate.Fail f) {
-                    err = f.code == 0 ? L.s(R.string.err_offline)
-                            : f.code == 403 ? L.s(R.string.err_not_car)
-                            : f.code == 404 ? L.s(R.string.err_not_found)
-                            : f.code == 507 ? L.s(R.string.err_space)
-                            : L.f(R.string.err_generic, String.valueOf(f.code));   // i dettagli tecnici solo nel log
-                } catch (Exception e) {
-                    Diag.line("webview.aggiorna", "errore inatteso " + e.getClass().getSimpleName());
-                    err = L.f(R.string.err_generic, e.getClass().getSimpleName());
-                } finally {
-                    WebViewUpdate.end();
+    /** Schermata in modo "download": barra, stato e solo "Continua a navigare". */
+    private void setupProgress() {
+        if (!setupVisible()) return;
+        setupAsking = false;
+        setupBody.setText(setupBodyText);
+        setupBar.setVisibility(View.VISIBLE);
+        setupStatus.setText(L.s(R.string.setup_connecting));
+        setupLater.setVisibility(View.GONE);
+        setupGo.setVisibility(View.GONE);
+        setupBrowse.setVisibility(View.VISIBLE);
+    }
+
+    /** Schermata in modo "domanda dei dati": testo con i MB, "Più tardi" (di serie) e "Scarica". */
+    private void setupAsk(String text) {
+        if (!setupVisible()) return;
+        setupAsking = true;
+        setupBody.setText(text);
+        setupBar.setVisibility(View.GONE);
+        setupStatus.setText("");
+        setupBrowse.setVisibility(View.GONE);
+        setupLater.setVisibility(View.VISIBLE);
+        setupGo.setText(L.s(R.string.data_download));
+        setupGo.setVisibility(View.VISIBLE);
+    }
+
+    /** Schermata dopo un errore: messaggio, "Più tardi" e "Riprova". */
+    private void setupFailed(String err) {
+        if (!setupVisible()) return;
+        setupAsking = false;
+        setupStatus.setText(err);
+        setupBrowse.setVisibility(View.GONE);
+        setupLater.setVisibility(View.VISIBLE);
+        setupGo.setText(L.s(R.string.retry));
+        setupGo.setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * Avvia (o riprende) l'aggiornamento del motore web. dataOk = l'utente ha detto "Scarica" con i dati.
+     * Con i dati senza ok il download non parte: WebViewUpdate legge l'elenco (pochi kB) e torna con i MB da chiedere.
+     */
+    private void beginUpdate(boolean dataOk, String why) {
+        if (WebViewUpdate.running()) return;
+        if (dataOk) dataRefused = false;
+        setupProgress();
+        final int type = netType;
+        if (!dataOk && type == Rete.WIFI) {
+            Diag.line("aggiornamento.rete", "wifi · webview · scarica da solo (" + why + ")");
+            if (webReady) showBanner(L.s(R.string.update_wifi_bg), 6000);
+        } else if (dataOk) {
+            Diag.line("aggiornamento.rete", "dati · webview · scarica con l'ok (" + why + ")");
+        } else if (type == Rete.DATI && !Rete.askOnData(this)) {
+            Diag.line("aggiornamento.rete", "dati · webview · scarica senza chiedere (domanda spenta) (" + why + ")");
+        }
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        net.execute(() -> {
+            String err = null;
+            long needMb = -1;
+            if (!WebViewUpdate.start()) {   // un download e' gia' in corso: continua quello
+                main.post(() -> getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
+                return;
+            }
+            try {
+                WebViewUpdate.run(this, updateListener(), dataOk);
+            } catch (WebViewUpdate.NeedData nd) {
+                needMb = Math.max(1, nd.bytes / 1_000_000);   // MB come nello Store (243 MB)
+            } catch (WebViewUpdate.Fail f) {
+                err = f.code == 0 ? L.s(R.string.err_offline)
+                        : f.code == 403 ? L.s(R.string.err_not_car)
+                        : f.code == 404 ? L.s(R.string.err_not_found)
+                        : f.code == 507 ? L.s(R.string.err_space)
+                        : L.f(R.string.err_generic, String.valueOf(f.code));   // i dettagli tecnici solo nel log
+            } catch (Exception e) {
+                Diag.line("webview.aggiorna", "errore inatteso " + e.getClass().getSimpleName());
+                err = L.f(R.string.err_generic, e.getClass().getSimpleName());
+            } finally {
+                WebViewUpdate.end();
+            }
+            final String fe = err;
+            final long mb = needMb;
+            if (fe != null) {
+                Diag.line("webview.aggiorna", "NON riuscito");
+                LogSend.auto(this, LogSend.WEBVIEW);
+            }
+            main.post(() -> {
+                getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                updState = null;
+                if (mb > 0) {
+                    askData(mb);
+                    return;
                 }
-                final String fe = err;
-                if (fe != null) {
-                    Diag.line("webview.aggiorna", "NON riuscito");
-                    LogSend.auto(this, LogSend.WEBVIEW);
-                }
-                main.post(() -> {
-                    getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                    updState = null;
-                    if (webReady) {   // si stava navigando: niente schermata, solo un avviso
-                        if (fe == null) {
-                            prefs.edit().remove("setup_later").apply();
-                            showBanner(L.s(R.string.setup_done), 0);
-                            main.postDelayed(this::restart, 1500);
-                        } else {
-                            cancelRelaunch();
-                            showBanner(L.s(R.string.update_failed_bg), 8000);
-                        }
-                        return;
-                    }
+                if (fe != null) lastUpdateFail = System.currentTimeMillis();
+                if (webReady) {   // si stava navigando: niente schermata, solo un avviso
                     if (fe == null) {
-                        status.setText(L.s(R.string.setup_done));
-                        bar.setProgress(1000);
                         prefs.edit().remove("setup_later").apply();
+                        showBanner(L.s(R.string.setup_done), 0);
                         main.postDelayed(this::restart, 1500);
                     } else {
-                        status.setText(fe);
-                        go.setText(L.s(R.string.retry));
-                        go.setEnabled(true);
-                        go.setAlpha(1f);
-                        later.setVisibility(View.VISIBLE);
-                        browse.setVisibility(View.GONE);
+                        cancelRelaunch();
+                        showBanner(L.s(R.string.update_failed_bg), 8000);
                     }
-                });
+                    return;
+                }
+                if (fe == null) {
+                    setupStatus.setText(L.s(R.string.setup_done));
+                    setupBar.setProgress(1000);
+                    setupBrowse.setVisibility(View.GONE);
+                    prefs.edit().remove("setup_later").apply();
+                    main.postDelayed(this::restart, 1500);
+                } else {
+                    setupFailed(fe);
+                }
             });
         });
-        setContentView(r);
+    }
+
+    /**
+     * Connessione dati: si chiede prima di scaricare (anche se il motore va aggiornato per forza). Sulla schermata del
+     * motore la domanda e' nella schermata stessa; mentre si naviga e' una finestra. "Più tardi" non scarica niente:
+     * col Wi-Fi il download riparte da solo dal pezzo a cui era arrivato.
+     */
+    private void askData(long mb) {
+        boolean firstTime = setupVisible() && setupBar.getProgress() == 0;
+        Diag.line("aggiornamento.rete", "dati · webview · " + mb + " MB · chiesto");
+        if (setupVisible()) {
+            setupAsk(firstTime ? L.f(R.string.data_webview_body, (int) mb) : L.f(R.string.data_ask, (int) mb));
+            return;
+        }
+        if (isDestroyed() || dataDialog != null) return;
+        dataDialog = confirm(L.f(R.string.data_ask, (int) mb), L.s(R.string.data_download), L.s(R.string.setup_later),
+                false, true, ok -> {
+                    dataDialog = null;
+                    if (ok) {
+                        Diag.line("aggiornamento.rete", "dati · webview · accettato (Scarica)");
+                        beginUpdate(true, "ok per i dati");
+                    } else {
+                        dataRefused = true;
+                        Diag.line("aggiornamento.rete", "dati · webview · rifiutato (Più tardi) · si aspetta il Wi-Fi");
+                        showBanner(L.s(R.string.data_wait_wifi), 6000);
+                    }
+                });
+    }
+
+    private WebViewUpdate.Listener updateListener() {
+        return new WebViewUpdate.Listener() {
+            @Override
+            public void progress(long done, long total) {
+                main.post(() -> {
+                    String txt = done >= total ? L.s(R.string.setup_installing)
+                            : L.f(R.string.setup_progress, done / 1_000_000, total / 1_000_000);
+                    updState = txt;
+                    if (!setupVisible() || setupAsking) return;
+                    setupBar.setProgress((int) (done * 1000 / Math.max(1, total)));
+                    setupStatus.setText(txt);
+                });
+            }
+
+            @Override
+            public void retrying(int attempt, int max, int seconds) {
+                main.post(() -> {
+                    String txt = L.f(R.string.update_retry, seconds, attempt, max);
+                    updState = txt;
+                    if (webReady) showBanner(L.f(R.string.update_retry_bg, seconds), 6000);
+                    else if (setupVisible()) setupStatus.setText(txt);
+                });
+            }
+
+            @Override
+            public void installing() {
+                // si sta navigando col motore vecchio: Android chiudera' il browser quando cambia il motore,
+                // quindi prima si salvano le schede e si prenota la riapertura
+                CountDownLatch saved = new CountDownLatch(1);
+                main.post(() -> {
+                    updState = L.s(R.string.setup_installing);
+                    if (webReady) {
+                        if (!isDestroyed()) saveTabs();
+                        if (foreground) relaunchLater(90_000);   // mai sopra un'altra app (es. navigatore)
+                        showBanner(L.s(R.string.update_installing_bg), 0);
+                    } else if (setupVisible()) {
+                        setupBrowse.setVisibility(View.GONE);
+                        setupStatus.setText(updState);
+                    }
+                    saved.countDown();
+                });
+                try {
+                    saved.await(3, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        };
     }
 
     /** Riavvia l'app: dopo il cambio di motore web la WebView va caricata da zero. */
@@ -699,7 +882,9 @@ public class BrowserActivity extends Activity {
         tabsBtn.addView(tabCount, new FrameLayout.LayoutParams(Ui.dp(32), Ui.dp(32), Gravity.CENTER));
         tabsBtn.setOnClickListener(v -> showTabs());
         bar.addView(tabsBtn, new LinearLayout.LayoutParams(Ui.dp(64), Ui.dp(64)));
-        bar.addView(Ui.iconButton(this, R.drawable.ic_menu, t, v -> showMenu()));
+        ImageView menuBtn = Ui.iconButton(this, R.drawable.ic_menu, t, v -> showMenu());
+        menuBtn.setContentDescription(L.s(R.string.menu));   // lo trova anche MG4 Collaudo
+        bar.addView(menuBtn);
 
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
@@ -1515,6 +1700,11 @@ public class BrowserActivity extends Activity {
 
     /** Domanda si'/no nei colori MG4 (al posto del dialogo di sistema). Indietro o tocco fuori = no. */
     private void confirm(String msg, String yes, String no, boolean danger, Answer a) {
+        confirm(msg, yes, no, danger, false, a);
+    }
+
+    /** noDefault: la scelta di serie (pulsante pieno) e' "no", es. "Più tardi" prima di scaricare con i dati. */
+    private Dialog confirm(String msg, String yes, String no, boolean danger, boolean noDefault, Answer a) {
         final Dialog d = new Dialog(this);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         final boolean[] done = {false};
@@ -1530,12 +1720,17 @@ public class BrowserActivity extends Activity {
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
         rp.topMargin = Ui.dp(28);
         box.addView(row, rp);
-        TextView bNo = button(no, false);
-        TextView bYes = Ui.text(this, yes, 20, danger ? 0xFFFFFFFF : t.onText, true);
-        bYes.setGravity(Gravity.CENTER);
-        bYes.setMinWidth(Ui.dp(220));
-        bYes.setPadding(Ui.dp(32), Ui.dp(18), Ui.dp(32), Ui.dp(18));
-        bYes.setBackground(Ui.touch(danger ? Theme.DANGER : t.text, t.track, 30));
+        TextView bNo = button(no, noDefault);
+        TextView bYes;
+        if (noDefault) {
+            bYes = button(yes, false);
+        } else {
+            bYes = Ui.text(this, yes, 20, danger ? 0xFFFFFFFF : t.onText, true);
+            bYes.setGravity(Gravity.CENTER);
+            bYes.setMinWidth(Ui.dp(220));
+            bYes.setPadding(Ui.dp(32), Ui.dp(18), Ui.dp(32), Ui.dp(18));
+            bYes.setBackground(Ui.touch(danger ? Theme.DANGER : t.text, t.track, 30));
+        }
         row.addView(bNo);
         LinearLayout.LayoutParams yp = new LinearLayout.LayoutParams(-2, -2);
         yp.leftMargin = Ui.dp(14);
@@ -1561,6 +1756,7 @@ public class BrowserActivity extends Activity {
         }
         d.show();
         if (w != null) w.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+        return d;
     }
 
     private void exitFullscreen() {
@@ -2254,6 +2450,11 @@ public class BrowserActivity extends Activity {
         } else if (wv != null && WebViewUpdate.code(wv) >= WebViewUpdate.TARGET_CODE) {
             infoItem(g, L.s(R.string.engine_state), L.s(R.string.engine_ok_short));
         }
+        // regola delle app MG4: in Wi-Fi da solo, con i dati dell'auto chiede prima (accesa di serie)
+        switchItem(g, L.s(R.string.data_ask_title), L.s(R.string.data_ask_sub), Rete.askOnData(this), on -> {
+            prefs.edit().putBoolean(Rete.PREF_ASK, on).apply();
+            Diag.line("aggiornamento.rete", "domanda coi dati " + (on ? "accesa" : "spenta") + " dalle impostazioni");
+        });
         LinearLayout f = group(L.s(R.string.grp_engine_features));
         infoItem(f, L.s(R.string.engine_dark), L.s(WebFeatures.nativeDark() ? R.string.yes : R.string.no));
         infoItem(f, L.s(R.string.engine_app_header), L.s(WebFeatures.canHideRequestedWith() ? R.string.engine_header_hidden : R.string.no));

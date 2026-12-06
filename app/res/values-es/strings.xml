@@ -13,6 +13,13 @@
     <string name="setup_done" formatted="false">Hecho. El navegador se reinicia. Desde el próximo arranque del coche el nuevo motor usará además menos memoria.</string>
     <string name="setup_browse" formatted="false">Seguir navegando</string>
     <string name="update_retry" formatted="true">Red lenta: reintento en %1$d s (intento %2$d de %3$d)</string>
+    <string name="update_wifi_bg" formatted="false">Estás en una wifi: el motor web se descarga solo. Puedes seguir navegando.</string>
+    <string name="data_download" formatted="false">Descargar</string>
+    <string name="data_ask" formatted="true">Estás conectado con los datos del coche, que tiene pocos MB. ¿Descargo igualmente %1$d MB?</string>
+    <string name="data_webview_body" formatted="true">Para usar el navegador hay que actualizar el motor web (%1$d MB). Conéctate a una wifi o descarga con los datos del coche, que tiene pocos MB.</string>
+    <string name="data_wait_wifi" formatted="false">El motor web se descargará solo en cuanto estés en una wifi.</string>
+    <string name="data_ask_title" formatted="false">Con datos móviles: preguntar antes</string>
+    <string name="data_ask_sub" formatted="false">El motor web se descarga solo en wifi; con los datos del coche pregunta antes</string>
     <string name="update_retry_bg" formatted="true">Actualización del motor web: red lenta, reintento en %1$d s</string>
     <string name="update_installing_bg" formatted="false">Motor web descargado: lo instalo. El navegador se cerrará y se volverá a abrir solo.</string>
     <string name="update_failed_bg" formatted="false">La actualización del motor web ha fallado: reinténtalo en Ajustes → Motor web.</string>

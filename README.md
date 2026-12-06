@@ -1,6 +1,6 @@
 # MG4 Browser
 
-<p align="center"><img src="screenshots/home.png" alt="MG4 Browser, pagina iniziale (simulazione) · MG4 Browser, home page (mock-up)" width="100%"></p>
+<p align="center"><img src="screenshots/hero.png" alt="MG4 Browser per l'infotainment MG4, tema notte e giorno (simulazione) · MG4 Browser for the MG4 infotainment, night and day theme (mock-up)" width="100%"></p>
 
 <p align="center">
 <b>Browser per l'infotainment MG4: SWI68, SWI69, SWI132 e SWI133, con il motore web aggiornato</b><br>
@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-<a href="releases/MG4Browser-0.3.1.apk"><img alt="Scarica / Download 0.3.1" src="https://img.shields.io/badge/Scarica%20%2F%20Download-0.3.1-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
+<a href="releases/MG4Browser-0.3.2.apk"><img alt="Scarica / Download 0.3.2" src="https://img.shields.io/badge/Scarica%20%2F%20Download-0.3.2-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
 <a href="https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT"><img alt="Sostieni il progetto con PayPal · Support the project with PayPal" src="https://img.shields.io/badge/Sostieni%20%2F%20Support-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white"></a>
 </p>
 
@@ -35,6 +35,12 @@
 <tr>
 <td width="50%" valign="top"><img src="screenshots/aggiornamento.png" alt="Aggiornamento del motore web" width="100%"><br>
 <sub>Al primo avvio: <b>aggiornamento del motore web</b> (WebView 66 → 138) · <i>First launch: <b>web engine update</b> (WebView 66 → 138)</i></sub></td>
+<td width="50%" valign="top"><img src="screenshots/dati-notte.png" alt="Domanda prima di scaricare con i dati" width="100%"><br>
+<sub>Con i <b>dati dell'auto</b> chiede prima di scaricare, tema notte · <i>On the <b>car's data</b> it asks before downloading, night theme</i></sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/dati-giorno.png" alt="Domanda prima di scaricare con i dati" width="100%"><br>
+<sub>La stessa domanda, tema giorno · <i>The same question, day theme</i></sub></td>
 <td width="50%" valign="top"><img src="screenshots/schede.png" alt="Schede aperte" width="100%"><br>
 <sub><b>Schede</b> aperte, tema notte · <i>Open <b>tabs</b>, night theme</i></sub></td>
 </tr>
@@ -78,7 +84,10 @@ SWI133 (MG4 Luxury MY24) and DBI68 (Turkish market). The car software is detecte
 Le pagine web sull'auto le disegna **Android System WebView**. Sulla MG4 è la **versione 66, del 2018**, e molti siti oggi
 non funzionano più. Al primo avvio MG4 Browser installa la **versione 138**, la più recente che gira su Android 9.
 
-- Il download è di **circa 240 MB** e si fa **una volta sola**. Meglio farlo **ad auto ferma** e con una **buona connessione**.
+- Il download è di **circa 240 MB** e si fa **una volta sola**. **In Wi-Fi parte da solo.** Con la **connessione dati
+  dell'auto**, che ha pochi MB, il browser **chiede prima** quanti MB servono ("Più tardi" o "Scarica"); se la rete passa
+  dal Wi-Fi ai dati a metà, si ferma e chiede, e quando torna il Wi-Fi riprende da dove era. Intanto il browser funziona
+  col motore vecchio. La domanda si può spegnere in **Impostazioni → Motore web**.
 - Se la rete è lenta o cade, il browser **riprova da solo** lo stesso pezzo (fino a 5 volte, aspettando un po' di più
   ogni volta) e intanto puoi **continuare a navigare**. Se proprio non va, con "Riprova" il download riparte dal pezzo
   a cui era arrivato.
@@ -95,8 +104,8 @@ per scaricare tutte le app MG4. Se usi MG4 Launcher, lo Store è già sull'auto.
 
 ### Installazione
 1. **Da MG4 Store** (consigliato): apri lo Store, cerca MG4 Browser e tocca **Installa**.
-2. **Con una chiavetta USB**: copia `MG4Browser-0.3.1.apk` sulla chiavetta e aprilo dal gestore file dell'auto.
-3. **Con adb**: `adb install -r -f MG4Browser-0.3.1.apk`
+2. **Con una chiavetta USB**: copia `MG4Browser-0.3.2.apk` sulla chiavetta e aprilo dal gestore file dell'auto.
+3. **Con adb**: `adb install -r -f MG4Browser-0.3.2.apk`
 
 ### Aggiornamenti
 Gli aggiornamenti arrivano da **MG4 Store**, che avvisa quando c'è una versione nuova. In alternativa scarica l'APK
@@ -128,6 +137,10 @@ Anche solo **2 €** sono un aiuto prezioso per continuare a sviluppare e provar
 [![Offrimi un caffè con PayPal](https://img.shields.io/badge/Offrimi%20un%20caff%C3%A8-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT)
 
 ### Versioni
+
+#### 0.3.2
+- La WebView e gli aggiornamenti si scaricano da soli solo in Wi-Fi; con i dati dell'auto chiede prima.
+- Icona nuova come le altre app MG4.
 
 #### 0.3.1
 - Aggiornamento del motore web più robusto sulle reti lente: ogni pezzo si riprova da solo fino a 5 volte, riprendendo
@@ -178,7 +191,10 @@ Web pages in the car are drawn by **Android System WebView**. On the MG4 it is *
 websites no longer work with it. On first launch MG4 Browser installs **version 138**, the newest one that runs on
 Android 9.
 
-- The download is **about 240 MB** and happens **only once**. Do it **with the car parked** and a **good connection**.
+- The download is **about 240 MB** and happens **only once**. **On Wi-Fi it starts by itself.** On the **car's data
+  connection**, which has only a few MB, the browser **asks first** how many MB are needed ("Later" or "Download"); if
+  the network switches from Wi-Fi to data halfway, it pauses and asks, and when Wi-Fi comes back it resumes where it
+  was. Meanwhile the browser works with the old engine. The question can be turned off in **Settings → Web engine**.
 - If the network is slow or drops, the browser **retries the same piece by itself** (up to 5 times, waiting a bit
   longer each time) and meanwhile you can **keep browsing**. If it still fails, "Try again" resumes from the piece it
   had reached.
@@ -195,8 +211,8 @@ need to download all the MG4 apps. If you use MG4 Launcher, the Store is already
 
 ### Installation
 1. **From MG4 Store** (recommended): open the Store, find MG4 Browser and tap **Install**.
-2. **With a USB stick**: copy `MG4Browser-0.3.1.apk` to the stick and open it from the car's file manager.
-3. **With adb**: `adb install -r -f MG4Browser-0.3.1.apk`
+2. **With a USB stick**: copy `MG4Browser-0.3.2.apk` to the stick and open it from the car's file manager.
+3. **With adb**: `adb install -r -f MG4Browser-0.3.2.apk`
 
 ### Updates
 Updates come from **MG4 Store**, which tells you when a new version is out. Otherwise download the latest APK from
@@ -228,6 +244,10 @@ Even just **€2** is a precious help to keep developing and testing new version
 [![Buy me a coffee with PayPal](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT)
 
 ### Changelog
+#### 0.3.2
+- The WebView and updates download by themselves only on Wi-Fi; on the car's data it asks first.
+- New icon like the other MG4 apps.
+
 #### 0.3.1
 - More robust web engine update on slow networks: each piece is retried automatically up to 5 times, resuming from
   where it stopped when the server allows it; meanwhile you can keep browsing.

@@ -89,7 +89,7 @@ final class WebViewUpdate {
         }
     }
 
-    static final class Fail extends Exception {
+    static class Fail extends Exception {
         private static final long serialVersionUID = 1L;
         final int code;
 
@@ -104,6 +104,20 @@ final class WebViewUpdate {
     private static final java.util.concurrent.atomic.AtomicBoolean RUNNING = new java.util.concurrent.atomic.AtomicBoolean();
 
     /** Un solo download alla volta: false se ce n'e' gia' uno in corso (due thread sulla stessa sessione la rovinerebbero). */
+    /**
+     * Con la connessione dati serve l'ok prima di scaricare: il download si ferma (o non parte) e chi chiama fa la
+     * domanda con i MB che mancano. I pezzi gia' finiti restano nella sessione.
+     */
+    static final class NeedData extends Fail {
+        private static final long serialVersionUID = 1L;
+        final long bytes;
+
+        NeedData(long bytes) {
+            super(-10, "serve l'ok per i dati");
+            this.bytes = bytes;
+        }
+    }
+
     static boolean start() {
         return RUNNING.compareAndSet(false, true);
     }
@@ -148,7 +162,7 @@ final class WebViewUpdate {
     }
 
     /** Scarica e installa. Gira su un thread in background; ritorna solo se l'installazione e' riuscita. */
-    static void run(Context ctx, Listener l) throws Exception {
+    static void run(Context ctx, Listener l, boolean dataOk) throws Exception {
         Context c = ctx.getApplicationContext();
         PackageInfo cur = current(c);
         Diag.line("webview.aggiorna", "inizio · attiva " + (cur == null ? "nessuna" : cur.packageName + " " + cur.versionName)
@@ -187,7 +201,10 @@ final class WebViewUpdate {
         int sid = sp.getInt("session", -1);
         int done = sp.getInt("parts_done", 0);
         PackageInstaller.SessionInfo info = sid < 0 ? null : pi.getSessionInfo(sid);
-        if (info == null || !version.equals(sp.getString("version", "")) || done > parts.length()) {
+        // la sessione vale solo per lo stesso elenco: stessa versione MA anche stessi pezzi (dal 04/12 i pezzi sono 31
+        // da 8 MB invece di 7 da 40 MB, con la stessa versione: ripartire da "pezzo 6" col nuovo elenco romperebbe l'APK)
+        String layout = version + "|" + m.optString("pezzi", "") + "|" + parts.length() + "|" + m.optString("sha256", "");
+        if (info == null || !layout.equals(sp.getString("layout", "")) || done > parts.length()) {
             if (info != null) {
                 try {
                     pi.abandonSession(sid);
@@ -205,8 +222,9 @@ final class WebViewUpdate {
             }
             sid = pi.createSession(p);
             done = 0;
-            sp.edit().putInt("session", sid).putInt("parts_done", 0).putString("version", version).apply();
-            Diag.line("webview.sessione", "nuova");
+            sp.edit().putInt("session", sid).putInt("parts_done", 0).putString("version", version)
+                    .putString("layout", layout).apply();
+            Diag.line("webview.sessione", "nuova" + (info != null ? " (la vecchia era di un altro elenco o versione: tolta)" : ""));
         } else {
             Diag.line("webview.sessione", "ripresa dal pezzo " + (done + 1) + "/" + parts.length());
         }
@@ -214,6 +232,7 @@ final class WebViewUpdate {
         long offset = 0;
         for (int i = 0; i < done; i++) offset += parts.getJSONObject(i).getLong("dimensione");
         l.progress(offset, total);
+        if (Rete.needsOk(c, dataOk)) throw new NeedData(total - offset);   // connessione dati: prima si chiede
 
         byte[] buf = new byte[64 * 1024];
         for (int i = done; i < parts.length(); i++) {
@@ -224,8 +243,9 @@ final class WebViewUpdate {
             int attempt = 1;
             while (true) {
                 String why;
+                if (Rete.needsOk(c, dataOk)) throw new NeedData(total - part.offset);   // la rete e' passata ai dati
                 try {
-                    fetch(api, pi, sid, part, buf, l, total);
+                    fetch(c, dataOk, api, pi, sid, part, buf, l, total);
                     if (hex(part.md.digest()).equalsIgnoreCase(sha)) break;   // digest() azzera: va solo alla fine
                     part.reset();
                     why = "sha256 NON corrisponde";
@@ -276,8 +296,8 @@ final class WebViewUpdate {
      * Ritorna a pezzo completo; Retry se la rete cade (i byte arrivati restano e, se il server accetta Range, il
      * tentativo dopo continua da li'); Fail per gli errori che riprovare non risolve.
      */
-    private static void fetch(Api api, PackageInstaller pi, int sid, Part part, byte[] buf, Listener l, long total)
-            throws Fail, Retry {
+    private static void fetch(Context c, boolean dataOk, Api api, PackageInstaller pi, int sid, Part part, byte[] buf,
+                              Listener l, long total) throws Fail, Retry {
         long from = part.got;
         HttpURLConnection conn;
         try {
@@ -330,9 +350,11 @@ final class WebViewUpdate {
                 os.write(buf, 0, n);
                 part.md.update(buf, 0, n);
                 part.got += n;
-                if (part.got - lastReport > 512 * 1024) {
+                if (part.got - lastReport > 1024 * 1024) {
                     lastReport = part.got;
                     l.progress(part.offset + part.got, total);
+                    // ogni MB: se la rete e' passata dal Wi-Fi ai dati ci si ferma (il pezzo si rifa', e' piccolo)
+                    if (Rete.needsOk(c, dataOk)) throw new NeedData(total - part.offset);
                 }
             }
             if (part.got == part.size) s.fsync(os);

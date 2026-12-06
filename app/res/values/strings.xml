@@ -13,6 +13,13 @@
     <string name="setup_done" formatted="false">Done. The browser is restarting. From the next time the car is switched on, the new engine will also use less memory.</string>
     <string name="setup_browse" formatted="false">Keep browsing</string>
     <string name="update_retry" formatted="true">Slow network: retrying in %1$d s (attempt %2$d of %3$d)</string>
+    <string name="update_wifi_bg" formatted="false">You are on Wi-Fi: the web engine is downloading by itself. You can keep browsing.</string>
+    <string name="data_download" formatted="false">Download</string>
+    <string name="data_ask" formatted="true">You are on the car\'s data connection, which has only a few MB. Download %1$d MB anyway?</string>
+    <string name="data_webview_body" formatted="true">To use the browser the web engine must be updated (%1$d MB). Connect to Wi-Fi or download with the car\'s data, which has only a few MB.</string>
+    <string name="data_wait_wifi" formatted="false">The web engine will download by itself as soon as you are on Wi-Fi.</string>
+    <string name="data_ask_title" formatted="false">On mobile data: ask first</string>
+    <string name="data_ask_sub" formatted="false">The web engine downloads by itself on Wi-Fi; on the car\'s data it asks first</string>
     <string name="update_retry_bg" formatted="true">Web engine update: slow network, retrying in %1$d s</string>
     <string name="update_installing_bg" formatted="false">Web engine downloaded: installing it. The browser will close and reopen by itself.</string>
     <string name="update_failed_bg" formatted="false">Web engine update failed: try again from Settings → Web engine.</string>

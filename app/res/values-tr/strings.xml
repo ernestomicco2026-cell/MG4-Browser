@@ -13,6 +13,13 @@
     <string name="setup_done" formatted="false">Tamamlandı. Tarayıcı yeniden başlıyor. Aracın bir sonraki çalıştırılmasından itibaren yeni motor daha az bellek de kullanacak.</string>
     <string name="setup_browse" formatted="false">Gezinmeye devam et</string>
     <string name="update_retry" formatted="true">Ağ yavaş: %1$d sn sonra tekrar denenecek (deneme %2$d / %3$d)</string>
+    <string name="update_wifi_bg" formatted="false">Wi-Fi\'desin: web motoru kendiliğinden iniyor. Gezinmeye devam edebilirsin.</string>
+    <string name="data_download" formatted="false">İndir</string>
+    <string name="data_ask" formatted="true">Aracın az MB\'lı veri bağlantısını kullanıyorsun. Yine de %1$d MB indireyim mi?</string>
+    <string name="data_webview_body" formatted="true">Tarayıcıyı kullanmak için web motoru güncellenmeli (%1$d MB). Wi-Fi\'ye bağlan ya da aracın az MB\'lı veri bağlantısıyla indir.</string>
+    <string name="data_wait_wifi" formatted="false">Web motoru Wi-Fi\'ye bağlanır bağlanmaz kendiliğinden inecek.</string>
+    <string name="data_ask_title" formatted="false">Mobil veride: önce sor</string>
+    <string name="data_ask_sub" formatted="false">Web motoru Wi-Fi\'de kendiliğinden iner; araç verisinde önce sorar</string>
     <string name="update_retry_bg" formatted="true">Web motoru güncellemesi: ağ yavaş, %1$d sn sonra tekrar denenecek</string>
     <string name="update_installing_bg" formatted="false">Web motoru indirildi: yükleniyor. Tarayıcı kapanıp kendiliğinden yeniden açılacak.</string>
     <string name="update_failed_bg" formatted="false">Web motoru güncellemesi başarısız: Ayarlar → Web motoru bölümünden tekrar dene.</string>

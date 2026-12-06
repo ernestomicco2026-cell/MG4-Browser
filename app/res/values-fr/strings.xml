@@ -13,6 +13,13 @@
     <string name="setup_done" formatted="false">Terminé. Le navigateur redémarre. Dès le prochain démarrage de la voiture, le nouveau moteur utilisera aussi moins de mémoire.</string>
     <string name="setup_browse" formatted="false">Continuer à naviguer</string>
     <string name="update_retry" formatted="true">Réseau lent : nouvel essai dans %1$d s (essai %2$d sur %3$d)</string>
+    <string name="update_wifi_bg" formatted="false">Vous êtes en Wi-Fi : le moteur web se télécharge tout seul. Vous pouvez continuer à naviguer.</string>
+    <string name="data_download" formatted="false">Télécharger</string>
+    <string name="data_ask" formatted="true">Vous utilisez la connexion de données de la voiture, qui n\'a que peu de Mo. Télécharger quand même %1$d Mo ?</string>
+    <string name="data_webview_body" formatted="true">Pour utiliser le navigateur, il faut mettre à jour le moteur web (%1$d Mo). Connectez-vous au Wi-Fi ou téléchargez avec les données de la voiture, qui n\'ont que peu de Mo.</string>
+    <string name="data_wait_wifi" formatted="false">Le moteur web se téléchargera tout seul dès que vous serez en Wi-Fi.</string>
+    <string name="data_ask_title" formatted="false">Avec les données mobiles : demander avant</string>
+    <string name="data_ask_sub" formatted="false">Le moteur web se télécharge tout seul en Wi-Fi ; avec les données de la voiture, il demande avant</string>
     <string name="update_retry_bg" formatted="true">Mise à jour du moteur web : réseau lent, nouvel essai dans %1$d s</string>
     <string name="update_installing_bg" formatted="false">Moteur web téléchargé : installation. Le navigateur va se fermer et se rouvrir tout seul.</string>
     <string name="update_failed_bg" formatted="false">Échec de la mise à jour du moteur web : réessayez depuis Paramètres → Moteur web.</string>
