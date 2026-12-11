@@ -51,8 +51,10 @@
     <string name="search_engine" formatted="false">Moteur de recherche</string>
     <string name="adblock" formatted="false">Blocage des publicités</string>
     <string name="adblock_sub" formatted="false">Moins de données, moins de mémoire, pages plus rapides</string>
-    <string name="drive_pause" formatted="false">Vidéos en pause pendant la conduite</string>
-    <string name="drive_pause_sub" formatted="false">Au-dessus de 8 km/h les vidéos s\'arrêtent et ne passent pas en plein écran</string>
+    <string name="drive_pause" formatted="false">Vidéos arrêtées pendant la conduite</string>
+    <string name="drive_pause_sub" formatted="false">Règle fixe : au-dessus de 8 km/h les vidéos s\'arrêtent, y compris celles intégrées aux pages, et le plein écran se ferme. Elles reprennent voiture à l\'arrêt.</string>
+    <string name="drive_veil_title" formatted="false">Voiture en mouvement</string>
+    <string name="drive_veil_sub" formatted="false">La page et les vidéos sont en pause. Elles reprennent quand la voiture s\'arrête.</string>
     <string name="drive_paused" formatted="false">Vidéo en pause pendant la conduite</string>
     <string name="dark_pages" formatted="false">Pages sombres la nuit</string>
     <string name="dark_pages_sub" formatted="false">Avec le thème nuit, les sites clairs sont assombris pour ne pas éblouir</string>

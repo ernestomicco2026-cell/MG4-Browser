@@ -86,7 +86,8 @@ public class BrowserActivity extends Activity {
     private static final int MAX_TABS = 8, MAX_LIVE = 3;
     private static final int REQ_VOICE = 11, REQ_FILE = 12, REQ_PERM = 13;
     private static final String[] PERMS = {Manifest.permission.RECORD_AUDIO, Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.WRITE_EXTERNAL_STORAGE};
+            Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.WRITE_EXTERNAL_STORAGE,
+            "android.car.permission.CAR_SPEED"};   // 0.3.3: velocita' per i video in marcia (SWI69/SWI132)
     private static final String[][] ENGINES = {
             {"Google", "https://www.google.com/search?q="},
             {"DuckDuckGo", "https://duckduckgo.com/?q="},
@@ -123,6 +124,9 @@ public class BrowserActivity extends Activity {
     private Theme t;
     private Data data;
     private DriveGuard drive;
+    /** Stato di marcia applicato alle pagine (0.3.3): pagine ferme, timer fermi, velo sopra la pagina. */
+    private boolean guardOn, timersPaused;
+    private FrameLayout veil;
     private boolean webReady;
     /** Stato dell'aggiornamento del motore web in corso (per le impostazioni mentre si naviga). */
     private volatile String updState;
@@ -171,6 +175,7 @@ public class BrowserActivity extends Activity {
         startupLog();
         data = new Data(this);
         drive = new DriveGuard(this, this::onMoving);
+        if (prefs.contains("drive_pause")) prefs.edit().remove("drive_pause").apply();   // 0.3.3: la regola non si spegne piu'
         t = Theme.resolve(this, prefs);
 
         netType = Rete.now(this);
@@ -282,8 +287,9 @@ public class BrowserActivity extends Activity {
             build();
             for (Tab x : tabs) applyDark(x);
         }
-        if (prefs.getBoolean("drive_pause", true)) drive.start();
-        if (tab != null && tab.web != null) tab.web.onResume();
+        drive.start();
+        guardOn = drive.moving();
+        applyGuard(false);
         main.removeCallbacks(themeCheck);
         main.postDelayed(themeCheck, 60_000);
     }
@@ -317,6 +323,7 @@ public class BrowserActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        drive.destroy();
         if (recognizer != null) recognizer.destroy();
         for (Tab x : tabs) if (x.web != null) x.web.destroy();
         net.shutdown();   // senza interrompere: un aggiornamento del motore in corso deve poter finire
@@ -755,7 +762,9 @@ public class BrowserActivity extends Activity {
         if (start != null) newTab(start, null);
         else if (tabs.isEmpty()) newTab(null, null);
         else select(tabs.get(Math.max(0, Math.min(cur[0], tabs.size() - 1))));
-        if (prefs.getBoolean("drive_pause", true)) drive.start();
+        drive.start();
+        guardOn = drive.moving();
+        applyGuard(false);
         main.removeCallbacks(themeCheck);
         main.postDelayed(themeCheck, 60_000);
     }
@@ -902,6 +911,8 @@ public class BrowserActivity extends Activity {
         home = new ScrollView(this);
         home.setFillViewport(true);
         content.addView(home, new FrameLayout.LayoutParams(-1, -1));
+        veil = buildVeil();
+        content.addView(veil, new FrameLayout.LayoutParams(-1, -1));
 
         // suggerimenti sotto la barra
         suggestBox = Ui.column(this);
@@ -1105,12 +1116,13 @@ public class BrowserActivity extends Activity {
         if (x.web != null) {
             if (x.web.getParent() != null) ((ViewGroup) x.web.getParent()).removeView(x.web);
             content.addView(x.web, 0, new FrameLayout.LayoutParams(-1, -1));
-            x.web.onResume();
+            if (guardOn) guardWeb(x);
+            else x.web.onResume();
         }
         if (TextUtils.isEmpty(x.url)) showHome();
         else showWeb();
         limitLive();
-        if (drive.moving()) pauseVideos(x, true);
+        updateVeil();
     }
 
     /** Tiene vive al massimo MAX_LIVE WebView: le schede piu' vecchie si ricaricano quando si riaprono. */
@@ -1167,12 +1179,14 @@ public class BrowserActivity extends Activity {
         home.setVisibility(View.VISIBLE);
         home.scrollTo(0, 0);
         showAddress();
+        updateVeil();
     }
 
     private void showWeb() {
         home.setVisibility(View.GONE);
         if (tab.web != null) tab.web.setVisibility(View.VISIBLE);
         showAddress();
+        updateVeil();
     }
 
     private void load(Tab x, String url) {
@@ -1459,6 +1473,7 @@ public class BrowserActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
         applyDark(x);   // prima del caricamento: niente lampo bianco di notte
         w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true);
+        if (guardOn) guardWeb(x);   // scheda nuova in marcia: ferma da subito
 
         w.setWebViewClient(new WebViewClient() {
             @Override
@@ -1531,7 +1546,7 @@ public class BrowserActivity extends Activity {
             @Override
             public void onPageCommitVisible(WebView v, String url) {
                 applyDark(x);
-                if (drive.moving()) pauseVideos(x, true);
+                if (guardOn) pauseVideos(x, true);
             }
 
             @Override
@@ -1540,7 +1555,7 @@ public class BrowserActivity extends Activity {
                 x.url = url;
                 x.autoHttps = null;   // l'eventuale errore https e' gia' arrivato prima (onReceivedError)
                 applyDark(x);
-                if (drive.moving()) pauseVideos(x, true);
+                if (guardOn) pauseVideos(x, true);
                 if (!url.startsWith("about:") && !x.failed) data.visit(v.getTitle(), url);
                 if (x == tab) showAddress();
             }
@@ -1574,7 +1589,7 @@ public class BrowserActivity extends Activity {
 
             @Override
             public void onShowCustomView(View view, CustomViewCallback cb) {
-                if (drive.moving()) {   // niente video a schermo intero durante la guida
+                if (guardOn) {   // niente video a schermo intero durante la guida
                     cb.onCustomViewHidden();
                     showBanner(L.s(R.string.drive_paused), 4000);
                     Diag.line("browser.video", "schermo intero bloccato (auto in movimento)");
@@ -1849,20 +1864,93 @@ public class BrowserActivity extends Activity {
 
     private static final String PAUSE_JS = "(function(){window.__mg4d=%s;if(!window.__mg4h){window.__mg4h=1;"
             + "document.addEventListener('play',function(e){if(window.__mg4d&&e.target&&e.target.pause&&e.target.tagName==='VIDEO')e.target.pause();},true);}"
-            + "if(window.__mg4d)document.querySelectorAll('video').forEach(function(v){if(!v.paused)v.pause();});})()";
+            + "document.querySelectorAll('video').forEach(function(v){if(window.__mg4d){if(!v.paused){v.__mg4p=1;v.pause();}}"
+            + "else if(v.__mg4p){v.__mg4p=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}});})()";   // da fermi riparte solo quello fermato da noi
 
     private void pauseVideos(Tab x, boolean on) {
         if (x.web != null) x.web.evaluateJavascript(String.format(java.util.Locale.US, PAUSE_JS, on ? "true" : "false"), null);
     }
 
     private void onMoving(boolean moving) {
-        if (!webReady) return;
-        boolean guard = moving && prefs.getBoolean("drive_pause", true);
-        for (Tab x : tabs) pauseVideos(x, guard);
-        if (guard) {
+        guardOn = moving;
+        if (!webReady || isDestroyed()) return;   // l'avviso puo' arrivare dal thread della guida dopo la chiusura
+        applyGuard(moving);
+        if (moving) {
             exitFullscreen();
             showBanner(L.s(R.string.drive_paused), 4000);
         }
+    }
+
+    /**
+     * Applica lo stato di marcia a tutte le schede. In marcia: video in pausa (anche il JS della pagina), WebView.onPause()
+     * di ogni scheda e pauseTimers() (fermano anche i video negli iframe di altri siti), velo con l'avviso. Da fermi:
+     * resumeTimers(), onResume() della scheda davanti, via il velo. Le pagine si riprendono solo con il browser davanti.
+     */
+    private void applyGuard(boolean justStarted) {
+        if (!webReady) return;
+        boolean ok = true;
+        WebView any = null;
+        for (Tab x : tabs) {
+            if (x.web == null) continue;
+            any = x.web;
+            if (guardOn) ok &= guardWeb(x);
+        }
+        if (!guardOn && foreground) {
+            if (timersPaused && any != null) {
+                try {
+                    any.resumeTimers();
+                    timersPaused = false;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (tab != null && tab.web != null) tab.web.onResume();
+            for (Tab x : tabs) pauseVideos(x, false);   // dopo onResume: riparte il video fermato per la marcia
+        }
+        updateVeil();
+        if (justStarted && guardOn && foreground) drive.paused(ok && (any == null || timersPaused));
+    }
+
+    /** Ferma una scheda per la marcia. True se pagina e timer sono fermi. */
+    private boolean guardWeb(Tab x) {
+        if (x.web == null) return true;
+        try {
+            pauseVideos(x, true);
+            x.web.onPause();
+            x.web.pauseTimers();   // vale per tutte le WebView del browser, iframe compresi
+            timersPaused = true;
+            return true;
+        } catch (Throwable e) {
+            Diag.line("browser.video", "pausa in marcia non riuscita · " + e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
+    private FrameLayout buildVeil() {
+        FrameLayout v = new FrameLayout(this);
+        v.setBackgroundColor(t.scrim);
+        v.setClickable(true);   // la pagina sotto e' ferma: niente tocchi
+        v.setVisibility(View.GONE);
+        LinearLayout box = Ui.column(this);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setBackground(Ui.round(t.panel, 28));
+        box.setPadding(Ui.dp(48), Ui.dp(36), Ui.dp(48), Ui.dp(36));
+        TextView title = Ui.text(this, L.s(R.string.drive_veil_title), 26, t.text, true);
+        title.setGravity(Gravity.CENTER);
+        box.addView(title);
+        TextView sub = Ui.text(this, L.s(R.string.drive_veil_sub), 19, t.sub, false);
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, Ui.dp(12), 0, 0);
+        box.addView(sub);
+        v.addView(box, new FrameLayout.LayoutParams(Ui.dp(820), -2, Gravity.CENTER));
+        return v;
+    }
+
+    /** Velo sopra la pagina in marcia; sulla pagina iniziale (niente video) non serve. */
+    private void updateVeil() {
+        if (veil == null) return;
+        boolean show = guardOn && tab != null && tab.web != null && home.getVisibility() != View.VISIBLE;
+        veil.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (show) veil.bringToFront();
     }
 
     // ---------------------------------------------------------------- voce
@@ -2356,6 +2444,14 @@ public class BrowserActivity extends Activity {
         box.addView(row);
     }
 
+    /** Voce solo da leggere, con la spiegazione sotto e niente comandi (regole fisse). */
+    private void noteItem(LinearLayout box, String title, String sub) {
+        divider(box);
+        LinearLayout row = itemRow();
+        row.addView(labels(title, sub), new LinearLayout.LayoutParams(0, -2, 1));
+        box.addView(row);
+    }
+
     /** Voce solo da leggere: titolo a sinistra, valore a destra. */
     private void infoItem(LinearLayout box, String title, String value) {
         divider(box);
@@ -2410,14 +2506,7 @@ public class BrowserActivity extends Activity {
 
     private void fillVideo() {
         LinearLayout g = group(L.s(R.string.grp_video));
-        switchItem(g, L.s(R.string.drive_pause), L.s(R.string.drive_pause_sub), prefs.getBoolean("drive_pause", true), on -> {
-            prefs.edit().putBoolean("drive_pause", on).apply();
-            if (on) drive.start();
-            else {
-                drive.stop();
-                for (Tab x : tabs) pauseVideos(x, false);
-            }
-        });
+        noteItem(g, L.s(R.string.drive_pause), L.s(R.string.drive_pause_sub));
         LinearLayout s = group(L.s(R.string.grp_screen));
         int zoom = prefs.getInt("text_zoom", 115), sel = 1;
         String[] opts = new String[TEXT_ZOOM.length];

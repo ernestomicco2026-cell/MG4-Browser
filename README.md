@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-<a href="releases/MG4Browser-0.3.2.apk"><img alt="Scarica / Download 0.3.2" src="https://img.shields.io/badge/Scarica%20%2F%20Download-0.3.2-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
+<a href="releases/MG4Browser-0.3.3.apk"><img alt="Scarica / Download 0.3.3" src="https://img.shields.io/badge/Scarica%20%2F%20Download-0.3.3-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
 <a href="https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT"><img alt="Sostieni il progetto con PayPal · Support the project with PayPal" src="https://img.shields.io/badge/Sostieni%20%2F%20Support-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white"></a>
 </p>
 
@@ -50,6 +50,12 @@
 <td width="50%" valign="top"><img src="screenshots/home.png" alt="Pagina iniziale" width="100%"><br>
 <sub><b>Pagina iniziale</b> con i preferiti, tema giorno · <i><b>Home page</b> with bookmarks, day theme</i></sub></td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/guida-notte.png" alt="Auto in movimento: pagina e video in pausa" width="100%"><br>
+<sub><b>In marcia</b>: pagina e video fermi, anche quelli di altri siti · <i><b>Driving</b>: page and videos paused, embedded ones too</i></sub></td>
+<td width="50%" valign="top"><img src="screenshots/impostazioni-video.png" alt="Video e schermo" width="100%"><br>
+<sub>La regola dei video in <b>Video e schermo</b>: fissa, senza interruttore · <i>The video rule in <b>Video and screen</b>: fixed, no switch</i></sub></td>
+</tr>
 </table>
 
 <sub>Schermate dall'emulatore 1920×720 con pagine di prova · <i>Screenshots from the 1920×720 emulator with test pages</i></sub>
@@ -75,7 +81,10 @@ SWI133 (MG4 Luxury MY24) and DBI68 (Turkish market). The car software is detecte
 - **Ricerca a voce**, se sull'auto c'è un riconoscimento vocale.
 - **Pulsanti grandi** pensati per lo schermo 1920×720, **schermo intero**, **tema giorno/notte** come il launcher MG4,
   **8 lingue** (italiano, inglese, spagnolo, tedesco, francese, polacco, turco, portoghese).
-- **Video in pausa durante la guida**: sopra gli 8 km/h i video si fermano e non vanno a schermo intero.
+- **Video fermi durante la guida** (regola fissa, senza interruttore): sopra gli 8 km/h i video si fermano, anche quelli
+  dentro le pagine di altri siti, lo schermo intero si chiude e sopra la pagina compare «Auto in movimento». Ad auto
+  ferma ripartono. La velocità arriva dall'auto (il GPS serve solo di riserva); se non arriva da nessuna parte, il
+  browser considera l'auto in marcia.
 - **Pagine scure di notte** con lo scuro vero del motore web: i siti che hanno un tema scuro usano il loro.
 - **Impostazioni** in sei sezioni (Navigazione, Privacy, Video e schermo, Motore web, Aspetto e lingua, Sistema),
   come in tutte le app MG4.
@@ -104,8 +113,8 @@ per scaricare tutte le app MG4. Se usi MG4 Launcher, lo Store è già sull'auto.
 
 ### Installazione
 1. **Da MG4 Store** (consigliato): apri lo Store, cerca MG4 Browser e tocca **Installa**.
-2. **Con una chiavetta USB**: copia `MG4Browser-0.3.2.apk` sulla chiavetta e aprilo dal gestore file dell'auto.
-3. **Con adb**: `adb install -r -f MG4Browser-0.3.2.apk`
+2. **Con una chiavetta USB**: copia `MG4Browser-0.3.3.apk` sulla chiavetta e aprilo dal gestore file dell'auto.
+3. **Con adb**: `adb install -r -f MG4Browser-0.3.3.apk`
 
 ### Aggiornamenti
 Gli aggiornamenti arrivano da **MG4 Store**, che avvisa quando c'è una versione nuova. In alternativa scarica l'APK
@@ -137,6 +146,11 @@ Anche solo **2 €** sono un aiuto prezioso per continuare a sviluppare e provar
 [![Offrimi un caffè con PayPal](https://img.shields.io/badge/Offrimi%20un%20caff%C3%A8-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT)
 
 ### Versioni
+
+#### 0.3.3
+- La velocità per fermare i video arriva dall'auto, con il GPS solo di riserva; senza velocità l'auto vale in marcia.
+- In marcia si fermano anche i video dentro le pagine (iframe) e sopra la pagina compare «Auto in movimento».
+- La regola dei video non si può più spegnere.
 
 #### 0.3.2
 - La WebView e gli aggiornamenti si scaricano da soli solo in Wi-Fi; con i dati dell'auto chiede prima.
@@ -181,7 +195,9 @@ Anche solo **2 €** sono un aiuto prezioso per continuare a sviluppare e provar
 - **Voice search**, if the car has speech recognition.
 - **Large buttons** made for the 1920×720 screen, **full screen**, **day/night theme** like the MG4 launcher,
   **8 languages** (Italian, English, Spanish, German, French, Polish, Turkish, Portuguese).
-- **Videos paused while driving**: above 8 km/h videos stop and cannot go full screen.
+- **Videos stop while driving** (fixed rule, no switch): above 8 km/h videos stop, including those embedded from other
+  sites, full screen closes and «Car in motion» appears over the page. They resume when the car is stopped. The speed
+  comes from the car (GPS is only a backup); if no speed is available at all, the browser treats the car as moving.
 - **Dark pages at night** with the web engine's real dark mode: sites that have a dark theme use their own.
 - **Settings** in six sections (Browsing, Privacy, Video and screen, Web engine, Appearance and language, System),
   like every MG4 app.
@@ -211,8 +227,8 @@ need to download all the MG4 apps. If you use MG4 Launcher, the Store is already
 
 ### Installation
 1. **From MG4 Store** (recommended): open the Store, find MG4 Browser and tap **Install**.
-2. **With a USB stick**: copy `MG4Browser-0.3.2.apk` to the stick and open it from the car's file manager.
-3. **With adb**: `adb install -r -f MG4Browser-0.3.2.apk`
+2. **With a USB stick**: copy `MG4Browser-0.3.3.apk` to the stick and open it from the car's file manager.
+3. **With adb**: `adb install -r -f MG4Browser-0.3.3.apk`
 
 ### Updates
 Updates come from **MG4 Store**, which tells you when a new version is out. Otherwise download the latest APK from
@@ -244,6 +260,11 @@ Even just **€2** is a precious help to keep developing and testing new version
 [![Buy me a coffee with PayPal](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT)
 
 ### Changelog
+#### 0.3.3
+- The speed used to stop videos comes from the car, with GPS only as a backup; with no speed the car counts as moving.
+- While driving, videos embedded in pages (iframes) stop too and «Car in motion» appears over the page.
+- The video rule can no longer be switched off.
+
 #### 0.3.2
 - The WebView and updates download by themselves only on Wi-Fi; on the car's data it asks first.
 - New icon like the other MG4 apps.
@@ -282,5 +303,6 @@ Even just **€2** is a precious help to keep developing and testing new version
 ```
 Serve Java 17+ e Python 3. I file di `tools/` che mancano (android.jar, d8.jar, apksig.jar) si scaricano da soli da
 Google e si controllano con lo SHA-256. Le chiavi (`tools/app-key.txt`, `tools/log-token.txt`, `tools/log-relay.txt`)
-non sono nel repository. · Needs Java 17+ and Python 3. Missing `tools/` files are downloaded from Google and checked
-with SHA-256. The keys are not in the repository.
+non sono nel repository: senza chiavi l'APK si compila lo stesso, ma non scarica la WebView 138 e non manda log.
+· Needs Java 17+ and Python 3. Missing `tools/` files are downloaded from Google and checked with SHA-256. The keys are
+not in the repository: without them the APK still builds, but it cannot download WebView 138 or send logs.

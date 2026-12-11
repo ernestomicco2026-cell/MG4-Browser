@@ -167,6 +167,10 @@ final class WebViewUpdate {
         PackageInfo cur = current(c);
         Diag.line("webview.aggiorna", "inizio · attiva " + (cur == null ? "nessuna" : cur.packageName + " " + cur.versionName)
                 + " · obiettivo " + TARGET_NAME);
+        if (AppKey.get().isEmpty()) {   // APK compilato senza tools/app-key.txt: il Worker rifiuterebbe comunque
+            Diag.line("webview.aggiorna", "NON possibile: questo APK e' stato compilato senza la chiave dello Store");
+            throw new Fail(-11, "chiave dello Store assente");
+        }
         Api api = new Api(c);
         try {
             api.register(Firmware.kind(c));

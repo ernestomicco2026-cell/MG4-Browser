@@ -51,8 +51,10 @@
     <string name="search_engine" formatted="false">Arama motoru</string>
     <string name="adblock" formatted="false">Reklam engelleme</string>
     <string name="adblock_sub" formatted="false">Daha az veri, daha az bellek, daha hızlı sayfalar</string>
-    <string name="drive_pause" formatted="false">Sürüş sırasında videoları duraklat</string>
-    <string name="drive_pause_sub" formatted="false">8 km/s üzerinde videolar durur ve tam ekrana geçmez</string>
+    <string name="drive_pause" formatted="false">Sürüş sırasında videolar durur</string>
+    <string name="drive_pause_sub" formatted="false">Sabit kural: 8 km/s üzerinde videolar durur, sayfaların içindekiler de dahil, ve tam ekran kapanır. Araç durunca yeniden oynar.</string>
+    <string name="drive_veil_title" formatted="false">Araç hareket halinde</string>
+    <string name="drive_veil_sub" formatted="false">Sayfa ve videolar duraklatıldı. Araç durunca devam eder.</string>
     <string name="drive_paused" formatted="false">Sürüş sırasında video duraklatıldı</string>
     <string name="dark_pages" formatted="false">Gece koyu sayfalar</string>
     <string name="dark_pages_sub" formatted="false">Gece temasında parlak siteler göz almasın diye koyulaştırılır</string>

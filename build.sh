@@ -171,12 +171,10 @@ def write(cls, body):
         "package com.mg4.browser;\n\n/** Generato da build.sh: non modificare, non salvare in git. */\n"
         "final class %s {\n    private %s() {}\n%s}\n" % (cls, cls, body))
 
-# chiave dello Store (obbligatoria: senza, il browser non puo' scaricare la WebView)
+# chiave dello Store (senza, il browser non puo' scaricare la WebView 138: si compila lo stesso, con avviso)
 store, _ = read("app-key.txt")
 store = re.sub(r"[^A-Za-z0-9]", "", store)
-if not store:
-    sys.exit("ERRORE: manca tools/app-key.txt (la chiave APP_KEY del Worker store, da ProgettiMG4/mg4-store-app/tools).")
-write("AppKey", method("get", store))
+write("AppKey", method("get", store))   # 0.3.3: anche vuota, la compilazione va avanti (con avviso)
 
 # ponte dei log (facoltativo: senza, l'APK funziona ma non invia i log)
 tok, ftok = read("log-token.txt", "MG4_LOG_TOKEN")
@@ -193,13 +191,19 @@ if not (re.fullmatch(r"https://[A-Za-z0-9.-]+(:[0-9]+)?", relay) and "api.github
 write("LogConfig", method("token", tok) + method("relay", relay))
 write("BuildInfo", '    static final String VERSION = "%s";\n    static final int CODE = %d;\n' % (ver, int(code)))
 
-print("    chiave Store: presente")
+if store:
+    print("    chiave Store: presente")
+else:
+    print("    ATTENZIONE: manca tools/app-key.txt (chiave del Worker store, da ProgettiMG4/mg4-store-app/tools).")
+    print("    Compilo lo stesso con la chiave vuota: senza chiave questo APK NON scarica la WebView 138.")
 if github_tok:
     print("    ATTENZIONE: tools/log-token.txt contiene un token GitHub, non la APP_KEY del ponte: NON lo metto nell'APK.")
 print("    chiave log:   " + ("presente (da %s)" % ftok if tok else "scartata" if github_tok else "ASSENTE (ne' tools/log-token.txt ne' MG4_LOG_TOKEN)"))
 print("    ponte log:    " + ("presente (da %s)" % frelay if relay else "ASSENTE o non valido (ne' tools/log-relay.txt ne' MG4_LOG_RELAY, serve https://...)"))
 if not tok or not relay:
     print("    Compilo lo stesso, ma questo APK NON inviera' i log.")
+if not store or not tok or not relay:
+    print("    >>> Questo APK e' solo per prove: senza chiavi non si scarica la WebView 138 e/o non si mandano log. <<<")
 PY
 
 echo "==> java (javac, bytecode 8)"

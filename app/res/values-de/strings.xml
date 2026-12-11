@@ -51,8 +51,10 @@
     <string name="search_engine" formatted="false">Suchmaschine</string>
     <string name="adblock" formatted="false">Werbeblocker</string>
     <string name="adblock_sub" formatted="false">Weniger Daten, weniger Speicher, schnellere Seiten</string>
-    <string name="drive_pause" formatted="false">Videos während der Fahrt pausieren</string>
-    <string name="drive_pause_sub" formatted="false">Über 8 km/h stoppen Videos und gehen nicht in den Vollbildmodus</string>
+    <string name="drive_pause" formatted="false">Videos stoppen während der Fahrt</string>
+    <string name="drive_pause_sub" formatted="false">Feste Regel: Über 8 km/h stoppen Videos, auch die in Seiten eingebetteten, und der Vollbildmodus wird beendet. Sie laufen wieder, wenn das Auto steht.</string>
+    <string name="drive_veil_title" formatted="false">Auto in Bewegung</string>
+    <string name="drive_veil_sub" formatted="false">Seite und Videos sind pausiert. Sie laufen weiter, wenn das Auto anhält.</string>
     <string name="drive_paused" formatted="false">Video während der Fahrt pausiert</string>
     <string name="dark_pages" formatted="false">Dunkle Seiten bei Nacht</string>
     <string name="dark_pages_sub" formatted="false">Im Nachtmodus werden helle Websites abgedunkelt, damit sie nicht blenden</string>

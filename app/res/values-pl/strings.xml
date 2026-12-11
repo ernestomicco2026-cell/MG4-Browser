@@ -51,8 +51,10 @@
     <string name="search_engine" formatted="false">Wyszukiwarka</string>
     <string name="adblock" formatted="false">Blokowanie reklam</string>
     <string name="adblock_sub" formatted="false">Mniej danych, mniej pamięci, szybsze strony</string>
-    <string name="drive_pause" formatted="false">Wstrzymuj filmy podczas jazdy</string>
-    <string name="drive_pause_sub" formatted="false">Powyżej 8 km/h filmy zatrzymują się i nie przechodzą na pełny ekran</string>
+    <string name="drive_pause" formatted="false">Filmy zatrzymane podczas jazdy</string>
+    <string name="drive_pause_sub" formatted="false">Stała zasada: powyżej 8 km/h filmy się zatrzymują, także te osadzone w stronach, a pełny ekran się zamyka. Wracają, gdy auto stoi.</string>
+    <string name="drive_veil_title" formatted="false">Auto w ruchu</string>
+    <string name="drive_veil_sub" formatted="false">Strona i filmy są wstrzymane. Wznowią się, gdy auto się zatrzyma.</string>
     <string name="drive_paused" formatted="false">Film wstrzymany podczas jazdy</string>
     <string name="dark_pages" formatted="false">Ciemne strony w nocy</string>
     <string name="dark_pages_sub" formatted="false">W motywie nocnym jasne strony są przyciemniane, by nie oślepiały</string>

@@ -51,8 +51,10 @@
     <string name="search_engine" formatted="false">Motor de búsqueda</string>
     <string name="adblock" formatted="false">Bloqueo de anuncios</string>
     <string name="adblock_sub" formatted="false">Menos datos, menos memoria, páginas más rápidas</string>
-    <string name="drive_pause" formatted="false">Vídeos en pausa al conducir</string>
-    <string name="drive_pause_sub" formatted="false">Por encima de 8 km/h los vídeos se detienen y no pasan a pantalla completa</string>
+    <string name="drive_pause" formatted="false">Vídeos detenidos al conducir</string>
+    <string name="drive_pause_sub" formatted="false">Regla fija: por encima de 8 km/h los vídeos se detienen, también los que están dentro de las páginas, y la pantalla completa se cierra. Vuelven con el coche parado.</string>
+    <string name="drive_veil_title" formatted="false">Coche en movimiento</string>
+    <string name="drive_veil_sub" formatted="false">La página y los vídeos están en pausa. Se reanudan cuando el coche se detiene.</string>
     <string name="drive_paused" formatted="false">Vídeo en pausa mientras conduces</string>
     <string name="dark_pages" formatted="false">Páginas oscuras de noche</string>
     <string name="dark_pages_sub" formatted="false">Con el tema nocturno oscurece los sitios claros para no deslumbrar</string>

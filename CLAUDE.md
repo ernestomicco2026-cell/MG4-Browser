@@ -47,7 +47,9 @@
 - Tutti i testi in 8 lingue (it, en, es, de, fr, pl, tr, pt) in `tools/i18n.py`: nessun testo scritto nel codice.
 - Palette MG4 fissa in `Theme.java` (fonte: Theme.java del launcher SWI68), niente colori nuovi senza chiedere.
   Tema giorno/notte quello applicato dal launcher.
-- Nessun comando all'auto. Il browser va usato ad auto ferma; i video si fermano sopra gli 8 km/h.
+- Nessun comando all'auto (solo letture). Il browser va usato ad auto ferma; i video si fermano sopra gli 8 km/h:
+  regola fissa, senza interruttore. Velocità dal servizio dell'auto (vehiclecondition), GPS solo di riserva; senza
+  nessuna fonte valida l'auto vale in marcia (`DriveGuard.java`).
 - MG4Dash e MG4 Control sono GPLv3: solo come spunto, senza copiarne il codice.
 
 ## README
@@ -72,8 +74,9 @@
   1.1.0) e controlla lo SHA-256; se non ci riesce si ferma e dice quale file allegare.
 - androidx.webkit serve per lo scuro nativo delle pagine e per togliere l'intestazione X-Requested-With: funziona solo
   con la WebView 138; con la 66 si usano i ripieghi (`WebFeatures.java`).
-- `tools/app-key.txt` (chiave del Worker store, da `ProgettiMG4/mg4-store-app/tools`) è obbligatoria.
-  Senza chiave o indirizzo del ponte dei log compila lo stesso, ma avvisa che l'APK non invierà i log.
+- `tools/app-key.txt` (chiave del Worker store, da `ProgettiMG4/mg4-store-app/tools`) serve per l'APK da consegnare.
+  Dalla 0.3.3 senza chiave compila lo stesso (chiave vuota) e avvisa: quell'APK non scarica la WebView 138, è solo
+  per prove. Senza chiave o indirizzo del ponte dei log compila lo stesso, ma avvisa che l'APK non invierà i log.
   I sorgenti generati con le chiavi si cancellano subito dopo la compilazione.
 - Passaggi: testi (i18n.py) → aapt2 → javac (bytecode 8) → D8 → firma v1+v2 con `keys/platform.p12`.
 - L'APK esce in `build/MG4Browser-<versione>.apk`.
