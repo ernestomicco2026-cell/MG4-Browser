@@ -12,3 +12,5 @@ tools/*token*
 tools/*key*.txt
 *.jks
 *.keystore
+# chiave di firma: sta solo nell'Occorrente, mai nel repository
+keys/platform.p12

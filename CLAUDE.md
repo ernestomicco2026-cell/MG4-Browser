@@ -34,6 +34,9 @@
 - La chiave dei log (`tools/log-token.txt` o `MG4_LOG_TOKEN`) e l'indirizzo del ponte (`tools/log-relay.txt` o
   `MG4_LOG_RELAY`) servono SOLO a consegnare log al ponte Cloudflare: mai usarli per altro, mai verso api.github.com.
 - `keys/platform.p12` (alias `platform`, password `android`) è la chiave di piattaforma comune delle app MG4.
+- `keys/platform.p12` **NON sta nel repository** (decisione di Ernesto del 16/12, vale per tutti i progetti MG4): sta solo
+  nell'Occorrente. Per compilare si copia da `ProgettiMG4/Launcher/SWI68/Occorrente/segreti/platform.p12` in `keys/`
+  (esclusa da git). Mai committarla, mai generarne una nuova: con una firma diversa l'app non si aggiorna più.
 
 ## Log
 - Cartella nel repository privato `mg4-launcher-logs`: `BROWSER-<modello>/<id>/<aaaa-mm-gg>/<hh-mm-ss>-<motivo>.txt`
