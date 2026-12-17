@@ -56,6 +56,8 @@
 - MG4Dash e MG4 Control sono GPLv3: solo come spunto, senza copiarne il codice.
 
 ## README
+- Il README resta corto: in "Versioni" e "Changelog" c'è solo l'ultima versione. A ogni nuova versione la sezione precedente
+  si sposta in cima a `CHANGELOG.md` (italiano e inglese), poi si scrive quella nuova.
 - Changelog in italiano ("Versioni") e in inglese ("Changelog"), solo numeri di versione, niente date.
 
 ## A ogni nuova versione
