@@ -263,3 +263,11 @@ Google e si controllano con lo SHA-256. Le chiavi (`tools/app-key.txt`, `tools/l
 non sono nel repository: senza chiavi l'APK si compila lo stesso, ma non scarica la WebView 138 e non manda log.
 · Needs Java 17+ and Python 3. Missing `tools/` files are downloaded from Google and checked with SHA-256. The keys are
 not in the repository: without them the APK still builds, but it cannot download WebView 138 or send logs.
+
+---
+
+## Licenza / License
+
+**IT:** MG4 Browser è software libero: il codice di questo repository è pubblicato con licenza [GNU GPL-3.0](LICENSE). Puoi usarlo, studiarlo, modificarlo e ridistribuirlo, a condizione di mantenere la stessa licenza, i crediti e il codice sorgente pubblico. È fornito senza alcuna garanzia. Copyright © 2026 Ernesto Micco e gli autori dei contributi. Marchi, loghi, file e materiali di terzi (compresi quelli di MG e SAIC) restano dei rispettivi proprietari. La WebView inclusa, basata su Chromium, resta con la sua licenza.
+
+**EN:** MG4 Browser is free software: the code in this repository is released under the [GNU GPL-3.0](LICENSE) license. You may use, study, modify and redistribute it, provided you keep the same license, the credits and the source code public. It comes with no warranty. Copyright © 2026 Ernesto Micco and the authors of the contributions. Third-party trademarks, logos, files and materials (including those of MG and SAIC) belong to their owners. The bundled WebView, based on Chromium, keeps its own license.

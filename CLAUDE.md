@@ -85,3 +85,6 @@
   I sorgenti generati con le chiavi si cancellano subito dopo la compilazione.
 - Passaggi: testi (i18n.py) → aapt2 → javac (bytecode 8) → D8 → firma v1+v2 con `keys/platform.p12`.
 - L'APK esce in `build/MG4Browser-<versione>.apk`.
+
+## Licenza
+- Il codice è con licenza GNU GPL-3.0 (file `LICENSE`, paragrafo nel README): non toglierli. Il codice sorgente resta pubblico.
