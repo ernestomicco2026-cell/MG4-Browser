@@ -138,6 +138,12 @@ Apri una [issue su GitHub](https://github.com/ernestomicco2026-cell/MG4-Browser/
 - cosa stavi facendo e cosa è successo (senza scrivere indirizzi o dati personali);
 - se l'hai fatto, l'ora in cui hai toccato **Invia log**: così trovo subito il log giusto.
 
+### Crediti e licenze
+- **Motore web:** la WebView 138 è basata su **[Chromium](https://www.chromium.org/Home/)**, © The Chromium Authors, distribuito con licenza BSD a
+  3 clausole. Il testo è in [`licenses/Chromium-BSD-3-Clause.txt`](licenses/Chromium-BSD-3-Clause.txt). Chromium contiene
+  componenti di altri autori, con le rispettive licenze.
+- MG4 Browser è un progetto indipendente, non collegato a Google né al progetto Chromium.
+
 ### Sostieni il progetto
 MG4 Browser è e resterà **gratuito**. Se ti è utile e ti va di contribuire alle ore passate a svilupparlo e provarlo
 in auto, puoi lasciare un'offerta: è del tutto **volontaria** e **non c'è un importo minimo**.
@@ -251,6 +257,12 @@ Open an [issue on GitHub](https://github.com/ernestomicco2026-cell/MG4-Browser/i
 - the car model or software (e.g. SWI68 R69);
 - what you were doing and what happened (without writing addresses or personal data);
 - if you did it, the time you tapped **Send log**: that way I find the right log straight away.
+
+### Credits and licences
+- **Web engine:** WebView 138 is based on **[Chromium](https://www.chromium.org/Home/)**, © The Chromium Authors, released under the 3-clause BSD
+  licence. The text is in [`licenses/Chromium-BSD-3-Clause.txt`](licenses/Chromium-BSD-3-Clause.txt). Chromium includes
+  components by other authors, under their own licences.
+- MG4 Browser is an independent project, not affiliated with Google or the Chromium project.
 
 ### Support the project
 MG4 Browser is and will stay **free**. If you find it useful and want to contribute to the hours spent developing it
