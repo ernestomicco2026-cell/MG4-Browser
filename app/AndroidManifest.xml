@@ -35,6 +35,9 @@
         android:theme="@style/BrowserTheme">
         <!-- libreria del CarService: c'e' solo sull'auto, non e' obbligatoria -->
         <uses-library android:name="android.car" android:required="false" />
+        <!-- 0.3.4: icona chiara per il tema giorno (launcher, Store e Task Manager la leggono da qui);
+             android:icon qui sopra e' la scura -->
+        <meta-data android:name="mg4.icona_giorno" android:resource="@mipmap/ic_launcher_giorno" />
 
         <activity
             android:name=".BrowserActivity"

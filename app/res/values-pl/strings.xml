@@ -104,7 +104,7 @@
     <string name="sec_look" formatted="false">Wygląd i język</string>
     <string name="sec_look_sub" formatted="false">Motyw dzień/noc i język</string>
     <string name="sec_system" formatted="false">System</string>
-    <string name="sec_system_sub" formatted="false">Logi, informacje, odinstaluj</string>
+    <string name="sec_system_sub" formatted="false">Logi, informacje, licencja, odinstaluj</string>
     <string name="grp_search" formatted="false">Wyszukiwanie</string>
     <string name="grp_tabs" formatted="false">Karty</string>
     <string name="grp_data" formatted="false">Dane przeglądania</string>
@@ -145,4 +145,22 @@
     <string name="save" formatted="false">Zapisz</string>
     <string name="tile_bad_address" formatted="false">Wpisz adres, na przykład onet.pl</string>
     <string name="tile_exists" formatted="false">Ta strona jest już na stronie startowej</string>
+    <string name="close" formatted="false">Zamknij</string>
+    <string name="license" formatted="false">Licencja</string>
+    <string name="license_sub" formatted="false">Wolne oprogramowanie na licencji GNU GPL-3.0 lub nowszej</string>
+    <string name="license_open" formatted="false">Otwórz</string>
+    <string name="license_copyright" formatted="false">MG4 Browser © 2026 ernestomicco2026-cell i autorzy wkładów</string>
+    <string name="license_free" formatted="false">To wolne oprogramowanie na licencji GNU GPL-3.0 lub nowszej: można je używać, badać, zmieniać i rozpowszechniać na tej samej licencji. Jest dostarczane bez żadnej gwarancji.</string>
+    <string name="license_source" formatted="false">Kod źródłowy</string>
+    <string name="license_full" formatted="false">Pełny tekst licencji</string>
+    <string name="license_full_sub" formatted="false">GNU General Public License wersja 3, po angielsku jak oryginał. Można ją czytać także bez internetu.</string>
+    <string name="license_read" formatted="false">Czytaj</string>
+    <string name="license_third" formatted="false">Komponenty firm trzecich</string>
+    <string name="tp_webview" formatted="false">Silnik WWW: Android System WebView 138 (Chromium)</string>
+    <string name="tp_webview_sub" formatted="false">© The Chromium Authors · 3-klauzulowa licencja BSD. Przeglądarka ją pobiera i instaluje: nie ma jej w pliku APK. Chromium zawiera części innych autorów, na ich licencjach.</string>
+    <string name="tp_androidx" formatted="false">Biblioteki AndroidX: WebKit 1.12.1, Annotation 1.3.0, Core 1.1.0 (częściowo)</string>
+    <string name="tp_androidx_sub" formatted="false">© The Android Open Source Project · Apache License 2.0. Są w pliku APK.</string>
+    <string name="tp_marks" formatted="false">Znaki towarowe</string>
+    <string name="tp_marks_sub" formatted="false">Znaki i logo MG oraz SAIC należą do ich właścicieli. MG4 Browser to niezależny projekt, niezwiązany z MG, SAIC, Google ani projektem Chromium.</string>
+    <string name="license_unreadable" formatted="false">Nie można otworzyć tekstu licencji.</string>
 </resources>

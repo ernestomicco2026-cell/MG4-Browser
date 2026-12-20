@@ -4,7 +4,7 @@
 - MG4 Browser (pacchetto `com.mg4.browser`) è un **browser unico** per l'infotainment MG4: SWI68, SWI69, SWI132,
   SWI133 e DBI68 (riconosciuto come SWI68). Il modello si riconosce da solo (`Firmware.java`).
 - Al primo avvio aggiorna **Android System WebView** da 66 a 138 (l'ultima per Android 9). La WebView 138 sta **a pezzi
-  nel repository Store** (`extra/webview/`, 7 pezzi da 40 MB + `webview.json`) e si scarica dal Worker "store" con la
+  nel repository Store** (`extra/webview/`, 31 pezzi da 8 MB + `webview.json`) e si scarica dal Worker "store" con la
   chiave dello Store (`tools/app-key.txt`). Non spostarla e non toccare il repository Store.
 - In `releases/latest.json`: `version`, `apk` (`releases/MG4Browser-<versione>.apk`), `size`, `sha256`, `notes`.
 - `releases/adblock.txt`: elenco del blocco pubblicità (un dominio per riga) che il browser scarica una volta al giorno
@@ -68,6 +68,17 @@
 - A ogni consegna (anche le prove) preparare `Occorrente-MG4Browser-<versione>.zip` con `Browser/Occorrente/`
   (HANDOFF.md aggiornato, consegne/, sorgenti/, tools/LEGGIMI.txt, prompt/), senza chiavi dentro.
 
+## Prove (0.3.4)
+- `tools/prove.sh`: regola dei tentativi dei pezzi della WebView (Java puro, `Tentativi.java`), righe SPDX in tutti i file
+  di codice, testi in 8 lingue (`tools/i18n.py --controlla`, 0 problemi).
+- `tools/robolectric/screenshot.sh`: screenshot Robolectric (principale, menu, schede, impostazioni, licenza; giorno e
+  notte) in `build/screenshot/`, con le righe `verifica.*`. Gira su Android 15: la grafica nativa di Robolectric non
+  funziona su Android 9.
+- Regole comuni del 19/12: X piccola (cerchio 64, fondo chip, `ic_close` 30 colore text) a destra del titolo in menu,
+  pannelli, impostazioni e testo della licenza; nella schermata principale niente X (resta la barra). Icona scura
+  `ic_launcher` (android:icon) e chiara `ic_launcher_giorno` (meta-data `mg4.icona_giorno`), da `tools/make_icon.py`.
+  Righe `verifica.tasti`, `verifica.licenza`, `verifica.icone`, `verifica.webview`.
+
 ## Come compilare
 ```bash
 ./build.sh
@@ -87,4 +98,5 @@
 - L'APK esce in `build/MG4Browser-<versione>.apk`.
 
 ## Licenza
-- Il codice è con licenza GNU GPL-3.0 (file `LICENSE`, paragrafo nel README): non toglierli. Il codice sorgente resta pubblico.
+- Licenza: GNU GPL-3.0 o successive (file `LICENSE`, paragrafo nel README, voce Licenza in Sistema, riga SPDX in cima
+  ai file di codice): non toglierli. Il codice sorgente resta pubblico.

@@ -4,6 +4,12 @@
 
 ## Italiano
 
+#### 0.3.4
+- Il download del motore web riprova da solo anche gli errori 403 e 404 del server, fino a 6 tentativi per pezzo.
+- X per chiudere menu, pannelli e impostazioni uguale a tutte le app MG4; nelle impostazioni la X sta a destra del titolo.
+- Voce **Licenza** in Sistema: GPL-3.0 o successive, con il testo completo e le parti di terzi, anche senza internet.
+- Icona chiara per il tema giorno, letta da launcher, Store e Task Manager.
+
 #### 0.3.3
 - La velocità per fermare i video arriva dall'auto, con il GPS solo di riserva; senza velocità l'auto vale in marcia.
 - In marcia si fermano anche i video dentro le pagine (iframe) e sopra la pagina compare «Auto in movimento».
@@ -40,6 +46,12 @@
   voce, aggiornamento del motore web (WebView 66 → 138) al primo avvio.
 
 ## English
+
+#### 0.3.4
+- The web engine download now retries server errors 403 and 404 too, up to 6 attempts per piece.
+- The X that closes the menu, panels and settings is the same as in every MG4 app; in settings it sits next to the title.
+- **Licence** entry in System: GPL-3.0 or later, with the full text and third-party components, offline too.
+- Light icon for the day theme, read by the launcher, Store and Task Manager.
 
 #### 0.3.3
 - The speed used to stop videos comes from the car, with GPS only as a backup; with no speed the car counts as moving.

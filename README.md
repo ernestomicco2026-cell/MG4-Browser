@@ -46,7 +46,7 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/impostazioni.png" alt="Impostazioni" width="100%"><br>
-<sub><b>Impostazioni</b> in sei sezioni, come tutte le app MG4 · <i><b>Settings</b> in six sections, like every MG4 app</i></sub></td>
+<sub><b>Impostazioni</b> in sei sezioni, come tutte le app MG4, con la X a destra del titolo · <i><b>Settings</b> in six sections, like every MG4 app, with the X next to the title</i></sub></td>
 <td width="50%" valign="top"><img src="screenshots/home.png" alt="Pagina iniziale" width="100%"><br>
 <sub><b>Pagina iniziale</b> con i preferiti, tema giorno · <i><b>Home page</b> with bookmarks, day theme</i></sub></td>
 </tr>
@@ -56,9 +56,15 @@
 <td width="50%" valign="top"><img src="screenshots/impostazioni-video.png" alt="Video e schermo" width="100%"><br>
 <sub>La regola dei video in <b>Video e schermo</b>: fissa, senza interruttore · <i>The video rule in <b>Video and screen</b>: fixed, no switch</i></sub></td>
 </tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/menu-notte.png" alt="Menu" width="100%"><br>
+<sub><b>Menu</b> con la X tonda come le altre app MG4, tema notte · <i><b>Menu</b> with the round X like the other MG4 apps, night theme</i></sub></td>
+<td width="50%" valign="top"><img src="screenshots/licenza.png" alt="Licenza" width="100%"><br>
+<sub><b>Licenza</b> in Sistema: GPL-3.0 o successive, testi leggibili senza internet · <i><b>Licence</b> in System: GPL-3.0 or later, texts readable offline</i></sub></td>
+</tr>
 </table>
 
-<sub>Schermate dall'emulatore 1920×720 con pagine di prova · <i>Screenshots from the 1920×720 emulator with test pages</i></sub>
+<sub>Schermate dall'emulatore e da Robolectric, 1920×720 · <i>Screenshots from the emulator and Robolectric, 1920×720</i></sub>
 
 ## Quale versione installare? / Which version?
 
@@ -97,8 +103,8 @@ non funzionano più. Al primo avvio MG4 Browser installa la **versione 138**, la
   dell'auto**, che ha pochi MB, il browser **chiede prima** quanti MB servono ("Più tardi" o "Scarica"); se la rete passa
   dal Wi-Fi ai dati a metà, si ferma e chiede, e quando torna il Wi-Fi riprende da dove era. Intanto il browser funziona
   col motore vecchio. La domanda si può spegnere in **Impostazioni → Motore web**.
-- Se la rete è lenta o cade, il browser **riprova da solo** lo stesso pezzo (fino a 5 volte, aspettando un po' di più
-  ogni volta) e intanto puoi **continuare a navigare**. Se proprio non va, con "Riprova" il download riparte dal pezzo
+- Se la rete è lenta o cade, o il server dà un errore passeggero, il browser **riprova da solo** lo stesso pezzo (fino a
+  6 tentativi, aspettando un po' di più ogni volta) e intanto puoi **continuare a navigare**. Se proprio non va, con "Riprova" il download riparte dal pezzo
   a cui era arrivato.
 - Si può rimandare con "Più tardi" e farlo dopo da **Impostazioni → Motore web**.
 - Finito l'aggiornamento, il browser si riavvia da solo. **Conviene poi riavviare l'infotainment**: da lì il nuovo motore
@@ -142,6 +148,8 @@ Apri una [issue su GitHub](https://github.com/ernestomicco2026-cell/MG4-Browser/
 - **Motore web:** la WebView 138 è basata su **[Chromium](https://www.chromium.org/Home/)**, © The Chromium Authors, distribuito con licenza BSD a
   3 clausole. Il testo è in [`licenses/Chromium-BSD-3-Clause.txt`](licenses/Chromium-BSD-3-Clause.txt). Chromium contiene
   componenti di altri autori, con le rispettive licenze.
+- **Librerie AndroidX** (WebKit, Annotation, parte di Core), © The Android Open Source Project, con licenza Apache 2.0: il
+  testo è in [`licenses/Apache-2.0.txt`](licenses/Apache-2.0.txt).
 - MG4 Browser è un progetto indipendente, non collegato a Google né al progetto Chromium.
 
 ### Sostieni il progetto
@@ -153,10 +161,11 @@ Anche solo **2 €** sono un aiuto prezioso per continuare a sviluppare e provar
 
 ### Versioni
 
-#### 0.3.3
-- La velocità per fermare i video arriva dall'auto, con il GPS solo di riserva; senza velocità l'auto vale in marcia.
-- In marcia si fermano anche i video dentro le pagine (iframe) e sopra la pagina compare «Auto in movimento».
-- La regola dei video non si può più spegnere.
+#### 0.3.4
+- Il download del motore web riprova da solo anche gli errori 403 e 404 del server, fino a 6 tentativi per pezzo.
+- X per chiudere menu, pannelli e impostazioni uguale a tutte le app MG4; nelle impostazioni la X sta a destra del titolo.
+- Voce **Licenza** in Sistema: GPL-3.0 o successive, con il testo completo e le parti di terzi, anche senza internet.
+- Icona chiara per il tema giorno, letta da launcher, Store e Task Manager.
 
 Le versioni precedenti sono in [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -189,8 +198,8 @@ Android 9.
   connection**, which has only a few MB, the browser **asks first** how many MB are needed ("Later" or "Download"); if
   the network switches from Wi-Fi to data halfway, it pauses and asks, and when Wi-Fi comes back it resumes where it
   was. Meanwhile the browser works with the old engine. The question can be turned off in **Settings → Web engine**.
-- If the network is slow or drops, the browser **retries the same piece by itself** (up to 5 times, waiting a bit
-  longer each time) and meanwhile you can **keep browsing**. If it still fails, "Try again" resumes from the piece it
+- If the network is slow or drops, or the server gives a temporary error, the browser **retries the same piece by
+  itself** (up to 6 attempts, waiting a bit longer each time) and meanwhile you can **keep browsing**. If it still fails, "Try again" resumes from the piece it
   had reached.
 - You can postpone it with "Later" and run it later from **Settings → Web engine**.
 - When the update is done, the browser restarts by itself. **Then restart the infotainment**: from then on the new
@@ -234,6 +243,8 @@ Open an [issue on GitHub](https://github.com/ernestomicco2026-cell/MG4-Browser/i
 - **Web engine:** WebView 138 is based on **[Chromium](https://www.chromium.org/Home/)**, © The Chromium Authors, released under the 3-clause BSD
   licence. The text is in [`licenses/Chromium-BSD-3-Clause.txt`](licenses/Chromium-BSD-3-Clause.txt). Chromium includes
   components by other authors, under their own licences.
+- **AndroidX libraries** (WebKit, Annotation, part of Core), © The Android Open Source Project, under the Apache 2.0
+  licence: the text is in [`licenses/Apache-2.0.txt`](licenses/Apache-2.0.txt).
 - MG4 Browser is an independent project, not affiliated with Google or the Chromium project.
 
 ### Support the project
@@ -245,10 +256,11 @@ Even just **€2** is a precious help to keep developing and testing new version
 
 ### Changelog
 
-#### 0.3.3
-- The speed used to stop videos comes from the car, with GPS only as a backup; with no speed the car counts as moving.
-- While driving, videos embedded in pages (iframes) stop too and «Car in motion» appears over the page.
-- The video rule can no longer be switched off.
+#### 0.3.4
+- The web engine download now retries server errors 403 and 404 too, up to 6 attempts per piece.
+- The X that closes the menu, panels and settings is the same as in every MG4 app; in settings it sits next to the title.
+- **Licence** entry in System: GPL-3.0 or later, with the full text and third-party components, offline too.
+- Light icon for the day theme, read by the launcher, Store and Task Manager.
 
 Earlier versions are in [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -268,6 +280,6 @@ not in the repository: without them the APK still builds, but it cannot download
 
 ## Licenza / License
 
-**IT:** MG4 Browser è software libero: il codice di questo repository è pubblicato con licenza [GNU GPL-3.0](LICENSE). Puoi usarlo, studiarlo, modificarlo e ridistribuirlo, a condizione di mantenere la stessa licenza, i crediti e il codice sorgente pubblico. È fornito senza alcuna garanzia. Copyright © 2026 Ernesto Micco e gli autori dei contributi. Marchi, loghi, file e materiali di terzi (compresi quelli di MG e SAIC) restano dei rispettivi proprietari. La WebView inclusa, basata su Chromium, resta con la sua licenza.
+**IT:** MG4 Browser è software libero: il codice di questo repository è pubblicato con licenza [GNU GPL-3.0 o successive (GPL-3.0-or-later)](LICENSE). Puoi usarlo, studiarlo, modificarlo e ridistribuirlo, a condizione di mantenere la stessa licenza, i crediti e il codice sorgente pubblico. È fornito senza alcuna garanzia. Copyright © 2026 ernestomicco2026-cell e gli autori dei contributi. Marchi, loghi, file e materiali di terzi (compresi quelli di MG e SAIC) restano dei rispettivi proprietari. La WebView inclusa, basata su Chromium, resta con la sua licenza.
 
-**EN:** MG4 Browser is free software: the code in this repository is released under the [GNU GPL-3.0](LICENSE) license. You may use, study, modify and redistribute it, provided you keep the same license, the credits and the source code public. It comes with no warranty. Copyright © 2026 Ernesto Micco and the authors of the contributions. Third-party trademarks, logos, files and materials (including those of MG and SAIC) belong to their owners. The bundled WebView, based on Chromium, keeps its own license.
+**EN:** MG4 Browser is free software: the code in this repository is released under the [GNU GPL-3.0 or later (GPL-3.0-or-later)](LICENSE) license. You may use, study, modify and redistribute it, provided you keep the same license, the credits and the source code public. It comes with no warranty. Copyright © 2026 ernestomicco2026-cell and the authors of the contributions. Third-party trademarks, logos, files and materials (including those of MG and SAIC) belong to their owners. The bundled WebView, based on Chromium, keeps its own license.

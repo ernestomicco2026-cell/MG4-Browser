@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright © 2026 ernestomicco2026-cell e gli autori dei contributi
 """Testi di MG4 Browser nelle 8 lingue delle app MG4: genera app/res/values-*/strings.xml.
 Ordine: it, en, es, de, pt, fr, tr, pl. L'inglese va anche in values/ (lingua di riserva)."""
 
@@ -119,7 +121,7 @@ S = {
     "sec_look": ('Aspetto e lingua', 'Appearance and language', 'Aspecto e idioma', 'Aussehen und Sprache', 'Aspeto e idioma', 'Apparence et langue', 'Görünüm ve dil', 'Wygląd i język'),
     "sec_look_sub": ('Tema giorno/notte e lingua', 'Day/night theme and language', 'Tema día/noche e idioma', 'Tag/Nacht-Design und Sprache', 'Tema dia/noite e idioma', 'Thème jour/nuit et langue', 'Gündüz/gece teması ve dil', 'Motyw dzień/noc i język'),
     "sec_system": ('Sistema', 'System', 'Sistema', 'System', 'Sistema', 'Système', 'Sistem', 'System'),
-    "sec_system_sub": ('Log, informazioni, disinstalla', 'Logs, information, uninstall', 'Registros, información, desinstalar', 'Protokolle, Infos, Deinstallieren', 'Registos, informações, desinstalar', 'Journaux, informations, désinstaller', 'Kayıtlar, bilgi, kaldır', 'Logi, informacje, odinstaluj'),
+    "sec_system_sub": ('Log, informazioni, licenza, disinstalla', 'Logs, information, licence, uninstall', 'Registros, información, licencia, desinstalar', 'Protokolle, Infos, Lizenz, Deinstallieren', 'Registos, informações, licença, desinstalar', 'Journaux, informations, licence, désinstaller', 'Kayıtlar, bilgi, lisans, kaldır', 'Logi, informacje, licencja, odinstaluj'),
     "grp_search": ('Ricerca', 'Search', 'Búsqueda', 'Suche', 'Pesquisa', 'Recherche', 'Arama', 'Wyszukiwanie'),
     "grp_tabs": ('Schede', 'Tabs', 'Pestañas', 'Tabs', 'Separadores', 'Onglets', 'Sekmeler', 'Karty'),
     "grp_data": ('Dati di navigazione', 'Browsing data', 'Datos de navegación', 'Browserdaten', 'Dados de navegação', 'Données de navigation', 'Tarama verileri', 'Dane przeglądania'),
@@ -160,6 +162,26 @@ S = {
     "save": ('Salva', 'Save', 'Guardar', 'Speichern', 'Guardar', 'Enregistrer', 'Kaydet', 'Zapisz'),
     "tile_bad_address": ('Scrivi un indirizzo, ad esempio meteo.it', 'Type an address, for example bbc.com', 'Escribe una dirección, por ejemplo elpais.com', 'Gib eine Adresse ein, zum Beispiel tagesschau.de', 'Escreve um endereço, por exemplo publico.pt', 'Saisissez une adresse, par exemple lemonde.fr', 'Bir adres yaz, örneğin hurriyet.com.tr', 'Wpisz adres, na przykład onet.pl'),
     "tile_exists": ("Questo sito c'è già nella pagina iniziale", 'This website is already on the home page', 'Este sitio ya está en la página de inicio', 'Diese Website ist schon auf der Startseite', 'Este site já está na página inicial', "Ce site est déjà sur la page d'accueil", 'Bu site zaten ana sayfada', 'Ta strona jest już na stronie startowej'),
+
+    # 0.3.4: tasto piccolo per chiudere e voce Licenza (GPL-3.0 o successive)
+    "close": ("Chiudi", "Close", "Cerrar", "Schließen", "Fechar", "Fermer", "Kapat", "Zamknij"),
+    "license": ("Licenza", "Licence", "Licencia", "Lizenz", "Licença", "Licence", "Lisans", "Licencja"),
+    "license_sub": ("Software libero con licenza GNU GPL-3.0 o successive", "Free software under the GNU GPL-3.0 or later", "Software libre con licencia GNU GPL-3.0 o posterior", "Freie Software unter der GNU GPL-3.0 oder später", "Software livre com licença GNU GPL-3.0 ou posterior", "Logiciel libre sous licence GNU GPL-3.0 ou ultérieure", "GNU GPL-3.0 veya sonrası lisanslı özgür yazılım", "Wolne oprogramowanie na licencji GNU GPL-3.0 lub nowszej"),
+    "license_open": ("Apri", "Open", "Abrir", "Öffnen", "Abrir", "Ouvrir", "Aç", "Otwórz"),
+    "license_copyright": ("MG4 Browser © 2026 ernestomicco2026-cell e gli autori dei contributi", "MG4 Browser © 2026 ernestomicco2026-cell and the authors of the contributions", "MG4 Browser © 2026 ernestomicco2026-cell y los autores de las contribuciones", "MG4 Browser © 2026 ernestomicco2026-cell und die Autoren der Beiträge", "MG4 Browser © 2026 ernestomicco2026-cell e os autores das contribuições", "MG4 Browser © 2026 ernestomicco2026-cell et les auteurs des contributions", "MG4 Browser © 2026 ernestomicco2026-cell ve katkıda bulunanlar", "MG4 Browser © 2026 ernestomicco2026-cell i autorzy wkładów"),
+    "license_free": ("È software libero con licenza GNU GPL-3.0 o successive: si può usare, studiare, modificare e ridistribuire con la stessa licenza. È fornito senza alcuna garanzia.", "It is free software under the GNU GPL-3.0 or later: you may use, study, modify and redistribute it under the same licence. It comes with no warranty.", "Es software libre con licencia GNU GPL-3.0 o posterior: se puede usar, estudiar, modificar y redistribuir con la misma licencia. Se ofrece sin ninguna garantía.", "Es ist freie Software unter der GNU GPL-3.0 oder später: Sie darf unter derselben Lizenz genutzt, untersucht, verändert und weitergegeben werden. Sie wird ohne jede Garantie bereitgestellt.", "É software livre com licença GNU GPL-3.0 ou posterior: pode ser usado, estudado, modificado e redistribuído com a mesma licença. É fornecido sem qualquer garantia.", "C'est un logiciel libre sous licence GNU GPL-3.0 ou ultérieure : vous pouvez l'utiliser, l'étudier, le modifier et le redistribuer sous la même licence. Il est fourni sans aucune garantie.", "GNU GPL-3.0 veya sonrası lisanslı özgür yazılımdır: aynı lisansla kullanılabilir, incelenebilir, değiştirilebilir ve yeniden dağıtılabilir. Hiçbir garanti olmadan sunulur.", "To wolne oprogramowanie na licencji GNU GPL-3.0 lub nowszej: można je używać, badać, zmieniać i rozpowszechniać na tej samej licencji. Jest dostarczane bez żadnej gwarancji."),
+    "license_source": ("Codice sorgente", "Source code", "Código fuente", "Quellcode", "Código-fonte", "Code source", "Kaynak kod", "Kod źródłowy"),
+    "license_full": ("Testo completo della licenza", "Full licence text", "Texto completo de la licencia", "Vollständiger Lizenztext", "Texto completo da licença", "Texte complet de la licence", "Lisansın tam metni", "Pełny tekst licencji"),
+    "license_full_sub": ("GNU General Public License versione 3, in inglese come l'originale. Si legge anche senza internet.", "GNU General Public License version 3, in English like the original. Readable without internet too.", "GNU General Public License versión 3, en inglés como el original. Se lee también sin internet.", "GNU General Public License Version 3, auf Englisch wie das Original. Auch ohne Internet lesbar.", "GNU General Public License versão 3, em inglês como o original. Lê-se também sem internet.", "GNU General Public License version 3, en anglais comme l'original. Lisible aussi sans internet.", "GNU General Public License sürüm 3, aslı gibi İngilizce. İnternet olmadan da okunur.", "GNU General Public License wersja 3, po angielsku jak oryginał. Można ją czytać także bez internetu."),
+    "license_read": ("Leggi", "Read", "Leer", "Lesen", "Ler", "Lire", "Oku", "Czytaj"),
+    "license_third": ("Parti di terzi", "Third-party components", "Componentes de terceros", "Komponenten Dritter", "Componentes de terceiros", "Composants tiers", "Üçüncü taraf bileşenleri", "Komponenty firm trzecich"),
+    "tp_webview": ("Motore web: Android System WebView 138 (Chromium)", "Web engine: Android System WebView 138 (Chromium)", "Motor web: Android System WebView 138 (Chromium)", "Web-Engine: Android System WebView 138 (Chromium)", "Motor web: Android System WebView 138 (Chromium)", "Moteur web : Android System WebView 138 (Chromium)", "Web motoru: Android System WebView 138 (Chromium)", "Silnik WWW: Android System WebView 138 (Chromium)"),
+    "tp_webview_sub": ("© The Chromium Authors · licenza BSD a 3 clausole. Il browser la scarica e la installa: non è dentro l'APK. Chromium contiene parti di altri autori, con le loro licenze.", "© The Chromium Authors · 3-clause BSD licence. The browser downloads and installs it: it is not inside the APK. Chromium contains parts by other authors, under their own licences.", "© The Chromium Authors · licencia BSD de 3 cláusulas. El navegador la descarga e instala: no está dentro del APK. Chromium contiene partes de otros autores, con sus licencias.", "© The Chromium Authors · BSD-Lizenz mit 3 Klauseln. Der Browser lädt und installiert sie: Sie ist nicht in der APK. Chromium enthält Teile anderer Autoren mit deren Lizenzen.", "© The Chromium Authors · licença BSD de 3 cláusulas. O navegador transfere-a e instala-a: não está dentro do APK. O Chromium contém partes de outros autores, com as suas licenças.", "© The Chromium Authors · licence BSD à 3 clauses. Le navigateur la télécharge et l'installe : elle n'est pas dans l'APK. Chromium contient des parties d'autres auteurs, sous leurs propres licences.", "© The Chromium Authors · 3 maddeli BSD lisansı. Tarayıcı onu indirip yükler: APK'nin içinde değildir. Chromium, kendi lisanslarıyla başka yazarların parçalarını içerir.", "© The Chromium Authors · 3-klauzulowa licencja BSD. Przeglądarka ją pobiera i instaluje: nie ma jej w pliku APK. Chromium zawiera części innych autorów, na ich licencjach."),
+    "tp_androidx": ("Librerie AndroidX: WebKit 1.12.1, Annotation 1.3.0, Core 1.1.0 (in parte)", "AndroidX libraries: WebKit 1.12.1, Annotation 1.3.0, Core 1.1.0 (in part)", "Bibliotecas AndroidX: WebKit 1.12.1, Annotation 1.3.0, Core 1.1.0 (en parte)", "AndroidX-Bibliotheken: WebKit 1.12.1, Annotation 1.3.0, Core 1.1.0 (teilweise)", "Bibliotecas AndroidX: WebKit 1.12.1, Annotation 1.3.0, Core 1.1.0 (em parte)", "Bibliothèques AndroidX : WebKit 1.12.1, Annotation 1.3.0, Core 1.1.0 (en partie)", "AndroidX kitaplıkları: WebKit 1.12.1, Annotation 1.3.0, Core 1.1.0 (kısmen)", "Biblioteki AndroidX: WebKit 1.12.1, Annotation 1.3.0, Core 1.1.0 (częściowo)"),
+    "tp_androidx_sub": ("© The Android Open Source Project · Apache License 2.0. Sono dentro l'APK.", "© The Android Open Source Project · Apache License 2.0. They are inside the APK.", "© The Android Open Source Project · Apache License 2.0. Están dentro del APK.", "© The Android Open Source Project · Apache License 2.0. Sie sind in der APK enthalten.", "© The Android Open Source Project · Apache License 2.0. Estão dentro do APK.", "© The Android Open Source Project · Apache License 2.0. Elles sont dans l'APK.", "© The Android Open Source Project · Apache License 2.0. APK'nin içindedir.", "© The Android Open Source Project · Apache License 2.0. Są w pliku APK."),
+    "tp_marks": ("Marchi", "Trademarks", "Marcas", "Marken", "Marcas", "Marques", "Markalar", "Znaki towarowe"),
+    "tp_marks_sub": ("Marchi e loghi di MG e SAIC restano dei loro proprietari. MG4 Browser è un progetto indipendente, non collegato a MG, SAIC, Google o al progetto Chromium.", "MG and SAIC trademarks and logos belong to their owners. MG4 Browser is an independent project, not affiliated with MG, SAIC, Google or the Chromium project.", "Las marcas y logotipos de MG y SAIC pertenecen a sus propietarios. MG4 Browser es un proyecto independiente, sin relación con MG, SAIC, Google ni el proyecto Chromium.", "Marken und Logos von MG und SAIC gehören ihren Inhabern. MG4 Browser ist ein unabhängiges Projekt ohne Verbindung zu MG, SAIC, Google oder dem Chromium-Projekt.", "As marcas e logótipos da MG e da SAIC pertencem aos seus proprietários. O MG4 Browser é um projeto independente, sem ligação à MG, SAIC, Google ou ao projeto Chromium.", "Les marques et logos de MG et SAIC appartiennent à leurs propriétaires. MG4 Browser est un projet indépendant, sans lien avec MG, SAIC, Google ou le projet Chromium.", "MG ve SAIC marka ve logoları sahiplerine aittir. MG4 Browser; MG, SAIC, Google veya Chromium projesiyle bağlantısı olmayan bağımsız bir projedir.", "Znaki i logo MG oraz SAIC należą do ich właścicieli. MG4 Browser to niezależny projekt, niezwiązany z MG, SAIC, Google ani projektem Chromium."),
+    "license_unreadable": ("Il testo della licenza non si apre.", "The licence text cannot be opened.", "El texto de la licencia no se abre.", "Der Lizenztext lässt sich nicht öffnen.", "O texto da licença não abre.", "Le texte de la licence ne s'ouvre pas.", "Lisans metni açılamıyor.", "Nie można otworzyć tekstu licencji."),
 }
 
 
@@ -179,5 +201,38 @@ def main():
     print("testi generati:", len(S), "voci x", len(LANGS), "lingue")
 
 
+def controlla():
+    """0.3.4: controllo dei testi. Ogni voce ha 8 traduzioni non vuote, gli stessi segnaposto (%1$s, %1$d...) in tutte
+    le lingue, e ogni R.string.x usato nel codice esiste. Esce con errore se trova problemi."""
+    import re
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    problems = []
+    ph = re.compile(r"%\d\$[sd]")
+    for k, v in S.items():
+        if len(v) != 8:
+            problems.append("%s: %d traduzioni invece di 8" % (k, len(v)))
+            continue
+        ref = sorted(ph.findall(v[0]))
+        for lang, txt in zip(LANGS, v):
+            if not txt.strip():
+                problems.append("%s [%s]: vuoto" % (k, lang))
+            if sorted(ph.findall(txt)) != ref:
+                problems.append("%s [%s]: segnaposto diversi dall'italiano" % (k, lang))
+    used = set()
+    for d, _, files in os.walk(os.path.join(root, "app", "java")):
+        for f in files:
+            if f.endswith(".java"):
+                used |= set(re.findall(r"R\.string\.([a-z0-9_]+)", open(os.path.join(d, f), encoding="utf-8").read()))
+    for k in sorted(used - set(S)):
+        problems.append("R.string.%s usato nel codice ma assente" % k)
+    for p in problems:
+        print("  ✗", p)
+    print("controllo testi: %d voci x %d lingue · %d problemi" % (len(S), len(LANGS), len(problems)))
+    return len(problems)
+
+
 if __name__ == "__main__":
+    import sys
+    if "--controlla" in sys.argv:
+        sys.exit(1 if controlla() else 0)
     main()

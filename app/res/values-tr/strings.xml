@@ -104,7 +104,7 @@
     <string name="sec_look" formatted="false">Görünüm ve dil</string>
     <string name="sec_look_sub" formatted="false">Gündüz/gece teması ve dil</string>
     <string name="sec_system" formatted="false">Sistem</string>
-    <string name="sec_system_sub" formatted="false">Kayıtlar, bilgi, kaldır</string>
+    <string name="sec_system_sub" formatted="false">Kayıtlar, bilgi, lisans, kaldır</string>
     <string name="grp_search" formatted="false">Arama</string>
     <string name="grp_tabs" formatted="false">Sekmeler</string>
     <string name="grp_data" formatted="false">Tarama verileri</string>
@@ -145,4 +145,22 @@
     <string name="save" formatted="false">Kaydet</string>
     <string name="tile_bad_address" formatted="false">Bir adres yaz, örneğin hurriyet.com.tr</string>
     <string name="tile_exists" formatted="false">Bu site zaten ana sayfada</string>
+    <string name="close" formatted="false">Kapat</string>
+    <string name="license" formatted="false">Lisans</string>
+    <string name="license_sub" formatted="false">GNU GPL-3.0 veya sonrası lisanslı özgür yazılım</string>
+    <string name="license_open" formatted="false">Aç</string>
+    <string name="license_copyright" formatted="false">MG4 Browser © 2026 ernestomicco2026-cell ve katkıda bulunanlar</string>
+    <string name="license_free" formatted="false">GNU GPL-3.0 veya sonrası lisanslı özgür yazılımdır: aynı lisansla kullanılabilir, incelenebilir, değiştirilebilir ve yeniden dağıtılabilir. Hiçbir garanti olmadan sunulur.</string>
+    <string name="license_source" formatted="false">Kaynak kod</string>
+    <string name="license_full" formatted="false">Lisansın tam metni</string>
+    <string name="license_full_sub" formatted="false">GNU General Public License sürüm 3, aslı gibi İngilizce. İnternet olmadan da okunur.</string>
+    <string name="license_read" formatted="false">Oku</string>
+    <string name="license_third" formatted="false">Üçüncü taraf bileşenleri</string>
+    <string name="tp_webview" formatted="false">Web motoru: Android System WebView 138 (Chromium)</string>
+    <string name="tp_webview_sub" formatted="false">© The Chromium Authors · 3 maddeli BSD lisansı. Tarayıcı onu indirip yükler: APK\'nin içinde değildir. Chromium, kendi lisanslarıyla başka yazarların parçalarını içerir.</string>
+    <string name="tp_androidx" formatted="false">AndroidX kitaplıkları: WebKit 1.12.1, Annotation 1.3.0, Core 1.1.0 (kısmen)</string>
+    <string name="tp_androidx_sub" formatted="false">© The Android Open Source Project · Apache License 2.0. APK\'nin içindedir.</string>
+    <string name="tp_marks" formatted="false">Markalar</string>
+    <string name="tp_marks_sub" formatted="false">MG ve SAIC marka ve logoları sahiplerine aittir. MG4 Browser; MG, SAIC, Google veya Chromium projesiyle bağlantısı olmayan bağımsız bir projedir.</string>
+    <string name="license_unreadable" formatted="false">Lisans metni açılamıyor.</string>
 </resources>

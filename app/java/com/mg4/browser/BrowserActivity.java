@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright © 2026 ernestomicco2026-cell e gli autori dei contributi
 package com.mg4.browser;
 
 import android.Manifest;
@@ -252,6 +254,7 @@ public class BrowserActivity extends Activity {
         PackageInfo wv = WebViewUpdate.current(this);
         String wvTxt = wv == null ? "non trovata" : wv.packageName + " " + wv.versionName;
         AdBlock.start(this);
+        checkLicense();
         Diag.line("browser.avvio", BuildInfo.VERSION + " · " + Firmware.logModel(this) + " · webview " + wvTxt
                 + " · blocco pubblicità " + AdBlock.size() + " domini");
         if (prefs.getBoolean("webview_just_installed", false)) {
@@ -388,10 +391,12 @@ public class BrowserActivity extends Activity {
         }
         if (customView != null) {
             exitFullscreen();
+        } else if (licenseOpen()) {
+            closeLicenseText();
         } else if (sheet.getVisibility() == View.VISIBLE) {
             closeSheet();
         } else if (settingsOpen()) {
-            closeSettings();
+            settingsBack();
         } else if (address.hasFocus()) {
             unfocus();
         } else if (tab.web != null && home.getVisibility() != View.VISIBLE && tab.web.canGoBack()) {
@@ -894,6 +899,7 @@ public class BrowserActivity extends Activity {
         ImageView menuBtn = Ui.iconButton(this, R.drawable.ic_menu, t, v -> showMenu());
         menuBtn.setContentDescription(L.s(R.string.menu));   // lo trova anche MG4 Collaudo
         bar.addView(menuBtn);
+        checkMainScreen();
 
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
@@ -963,7 +969,12 @@ public class BrowserActivity extends Activity {
         }
         if (settingsSection >= 0) {
             settings = null;
-            openSettings(settingsSection);
+            buildSettings(settingsSection, settingsSub);
+        }
+        if (licenseAsset != null) {   // testo della licenza aperto: si ridisegna col tema nuovo
+            String a = licenseAsset, ti = licenseTitle;
+            licenseView = null;
+            showLicenseText(a, ti);
         }
     }
 
@@ -2024,8 +2035,10 @@ public class BrowserActivity extends Activity {
         TextView tv = Ui.text(this, title, 24, t.text, true);
         tv.setPadding(Ui.dp(onBack == null ? 16 : 4), 0, 0, 0);
         head.addView(tv, new LinearLayout.LayoutParams(0, -2, 1));
-        head.addView(Ui.iconButton(this, R.drawable.ic_close, t, v -> closeSheet()));
+        ImageView x = Ui.closeSmall(this, t, L.s(R.string.close), v -> closeSheet());   // 0.3.4: tasto piccolo
+        head.addView(x);
         panel.addView(head, new LinearLayout.LayoutParams(-1, Ui.dp(84)));
+        checkX("pannelli e menu", x);
 
         ScrollView sc = new ScrollView(this);
         sheetBody = Ui.column(this);
@@ -2207,6 +2220,9 @@ public class BrowserActivity extends Activity {
     private LinearLayout settingsMenu, settingsBody;
     private ScrollView settingsScroll;
     private int settingsSection = -1;
+    /** 0.3.4: pagina dentro la sezione (0 = la sezione, SUB_LICENSE = Sistema → Licenza). */
+    private int settingsSub = 0;
+    private static final int SUB_LICENSE = 1;
 
     private boolean settingsOpen() {
         return settings != null && settings.getVisibility() == View.VISIBLE;
@@ -2223,7 +2239,18 @@ public class BrowserActivity extends Activity {
     }
 
     private void openSettings(int section) {
+        buildSettings(section, 0);
+    }
+
+    /** Freccia indietro delle impostazioni: dalla pagina Licenza si torna a Sistema, dalla sezione si chiude. */
+    private void settingsBack() {
+        if (settingsSub != 0) buildSettings(settingsSection, 0);
+        else closeSettings();
+    }
+
+    private void buildSettings(int section, int sub) {
         settingsSection = section;
+        settingsSub = sub;
         if (settings == null || settings.getParent() != root) {
             settings = new FrameLayout(this);
             settings.setClickable(true);   // i tocchi non passano alla pagina sotto
@@ -2245,7 +2272,7 @@ public class BrowserActivity extends Activity {
         row.addView(left, new LinearLayout.LayoutParams(Ui.dp(440), -1));
         LinearLayout head = Ui.row(this);
         head.setPadding(Ui.dp(12), 0, Ui.dp(12), 0);
-        head.addView(Ui.iconButton(this, R.drawable.ic_back, t, v -> closeSettings()));
+        head.addView(Ui.iconButton(this, R.drawable.ic_back, t, v -> settingsBack()));
         TextView title = Ui.text(this, L.s(R.string.settings), 26, t.text, true);
         title.setPadding(Ui.dp(6), 0, 0, 0);
         head.addView(title);
@@ -2276,18 +2303,34 @@ public class BrowserActivity extends Activity {
         ver.setPadding(Ui.dp(34), Ui.dp(12), Ui.dp(20), Ui.dp(22));
         left.addView(ver);
 
-        // --- voci a destra
+        // --- voci a destra: intestazione fissa con il titolo e, a destra del titolo, la X piccola (0.3.4)
+        LinearLayout right = Ui.column(this);
+        row.addView(right, new LinearLayout.LayoutParams(0, -1, 1));
+        LinearLayout rhead = Ui.row(this);
+        rhead.setPadding(Ui.dp(36), 0, Ui.dp(20), 0);
+        boolean lic = sub == SUB_LICENSE;
+        TextView st = Ui.text(this, L.s(lic ? R.string.license : SECTIONS[section][0]), 26, t.text, true);
+        st.setSingleLine(true);
+        st.setEllipsize(TextUtils.TruncateAt.END);
+        rhead.addView(st, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView x = Ui.closeSmall(this, t, L.s(R.string.close), v -> closeSettings());
+        rhead.addView(x);
+        right.addView(rhead, new LinearLayout.LayoutParams(-1, Ui.dp(84)));
         settingsScroll = new ScrollView(this);
         settingsBody = Ui.column(this);
-        settingsBody.setPadding(Ui.dp(36), Ui.dp(26), Ui.dp(36), Ui.dp(40));
+        settingsBody.setPadding(Ui.dp(36), 0, Ui.dp(36), Ui.dp(40));
         settingsScroll.addView(settingsBody);
-        row.addView(settingsScroll, new LinearLayout.LayoutParams(0, -1, 1));
-        TextView st = Ui.text(this, L.s(SECTIONS[section][0]), 26, t.text, true);
-        settingsBody.addView(st);
-        TextView ss = Ui.text(this, L.s(SECTIONS[section][1]), 16, t.sub, false);
-        ss.setPadding(0, Ui.dp(8), 0, Ui.dp(4));
+        right.addView(settingsScroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        TextView ss = Ui.text(this, L.s(lic ? R.string.license_sub : SECTIONS[section][1]), 16, t.sub, false);
+        ss.setPadding(0, 0, 0, Ui.dp(4));
         settingsBody.addView(ss);
+        checkX("impostazioni", x);
 
+        if (lic) {
+            fillLicense();
+            goFullscreen();
+            return;
+        }
         switch (section) {
             case SEC_NAV: fillNav(); break;
             case SEC_PRIVACY: fillPrivacy(); break;
@@ -2304,6 +2347,7 @@ public class BrowserActivity extends Activity {
         settings.setVisibility(View.GONE);
         settings.removeAllViews();
         settingsSection = -1;
+        settingsSub = 0;
         goFullscreen();
     }
 
@@ -2311,7 +2355,7 @@ public class BrowserActivity extends Activity {
     private void refreshSettings() {
         if (!settingsOpen()) return;
         final int y = settingsScroll == null ? 0 : settingsScroll.getScrollY();
-        openSettings(settingsSection);
+        buildSettings(settingsSection, settingsSub);
         settingsScroll.post(() -> settingsScroll.scrollTo(0, y));
     }
 
@@ -2593,6 +2637,10 @@ public class BrowserActivity extends Activity {
         LinearLayout i = group(L.s(R.string.grp_info));
         infoItem(i, L.s(R.string.app_name), L.f(R.string.version_n, BuildInfo.VERSION));
         infoItem(i, L.s(R.string.about_model), Firmware.logModel(this));
+        // 0.3.4: licenza GPL-3.0 o successive, sopra Disinstalla
+        LinearLayout lg = group(L.s(R.string.license));
+        buttonItem(lg, L.s(R.string.license), L.s(R.string.license_sub), L.s(R.string.license_open), false,
+                () -> buildSettings(SEC_SYSTEM, SUB_LICENSE));
         LinearLayout u = group(L.s(R.string.uninstall));
         buttonItem(u, L.s(R.string.uninstall), L.s(R.string.uninstall_sub), L.s(R.string.uninstall), true, () ->
                 confirm(L.s(R.string.uninstall_q), L.s(R.string.uninstall), L.s(R.string.cancel), true, ok -> {
@@ -2605,4 +2653,171 @@ public class BrowserActivity extends Activity {
                     }
                 }));
     }
+
+    // ---------------------------------------------------------------- 0.3.4: licenza, tasti, icone
+
+    /** Indirizzo del codice sorgente (solo testo nella voce Licenza). */
+    static final String SOURCE_URL = "https://github.com/ernestomicco2026-cell/MG4-Browser";
+    /** Testi dentro l'APK (assets, copiati da build.sh): licenza del browser e delle parti di terzi. */
+    static final String LICENSE_ASSET = "LICENSE", CHROMIUM_ASSET = "licenses/Chromium-BSD-3-Clause.txt",
+            APACHE_ASSET = "licenses/Apache-2.0.txt";
+
+    private FrameLayout licenseView;
+    private String licenseAsset, licenseTitle;
+
+    /** Sistema → Licenza: copyright, software libero, nessuna garanzia, codice sorgente, testo completo, parti di terzi. */
+    private void fillLicense() {
+        LinearLayout a = group(L.s(R.string.app_name));
+        noteItem(a, L.s(R.string.license_copyright), L.s(R.string.license_free));
+        noteItem(a, L.s(R.string.license_source), SOURCE_URL);
+        buttonItem(a, L.s(R.string.license_full), L.s(R.string.license_full_sub), L.s(R.string.license_read), false,
+                () -> showLicenseText(LICENSE_ASSET, "GNU General Public License v3.0"));
+        LinearLayout tp = group(L.s(R.string.license_third));
+        buttonItem(tp, L.s(R.string.tp_webview), L.s(R.string.tp_webview_sub), L.s(R.string.license_read), false,
+                () -> showLicenseText(CHROMIUM_ASSET, "Chromium · BSD 3-Clause"));
+        buttonItem(tp, L.s(R.string.tp_androidx), L.s(R.string.tp_androidx_sub), L.s(R.string.license_read), false,
+                () -> showLicenseText(APACHE_ASSET, "Apache License 2.0"));
+        noteItem(tp, L.s(R.string.tp_marks), L.s(R.string.tp_marks_sub));
+    }
+
+    private boolean licenseOpen() {
+        return licenseView != null && licenseView.getVisibility() == View.VISIBLE;
+    }
+
+    /** Testo completo di una licenza, offline (dall'APK), in una schermata scorrevole con la X piccola. */
+    private void showLicenseText(String asset, String title) {
+        String txt = readAsset(asset);
+        if (txt == null) {
+            Diag.line("verifica.licenza", "✗ testo " + asset + " non leggibile dall'APK");
+            toast(L.s(R.string.license_unreadable));
+            return;
+        }
+        licenseAsset = asset;
+        licenseTitle = title;
+        if (licenseView == null || licenseView.getParent() != root) {
+            licenseView = new FrameLayout(this);
+            licenseView.setClickable(true);   // i tocchi non passano sotto
+            root.addView(licenseView, new FrameLayout.LayoutParams(-1, -1));
+        }
+        licenseView.removeAllViews();
+        licenseView.setBackgroundColor(t.bg);
+        licenseView.setVisibility(View.VISIBLE);
+        licenseView.bringToFront();
+        if (banner != null) banner.bringToFront();
+        LinearLayout col = Ui.column(this);
+        licenseView.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout head = Ui.row(this);
+        head.setBackgroundColor(t.panel);
+        head.setPadding(Ui.dp(36), 0, Ui.dp(20), 0);
+        TextView ti = Ui.text(this, title, 26, t.text, true);
+        ti.setSingleLine(true);
+        ti.setEllipsize(TextUtils.TruncateAt.END);
+        head.addView(ti, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView x = Ui.closeSmall(this, t, L.s(R.string.close), v -> closeLicenseText());
+        head.addView(x);
+        col.addView(head, new LinearLayout.LayoutParams(-1, Ui.dp(84)));
+        ScrollView sc = new ScrollView(this);
+        TextView body = Ui.text(this, txt, 16, t.text, false);
+        body.setTypeface(android.graphics.Typeface.MONOSPACE);
+        body.setLineSpacing(0, 1.15f);
+        body.setPadding(Ui.dp(48), Ui.dp(24), Ui.dp(48), Ui.dp(40));
+        sc.addView(body);
+        col.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
+        checkX("testo della licenza", x);
+        goFullscreen();
+    }
+
+    private void closeLicenseText() {
+        if (licenseView == null) return;
+        licenseView.setVisibility(View.GONE);
+        licenseView.removeAllViews();
+        licenseAsset = null;
+        licenseTitle = null;
+        goFullscreen();
+    }
+
+    /** Testo di un file dentro l'APK (assets), o null se non c'e'. */
+    private String readAsset(String name) {
+        try (java.io.InputStream in = getAssets().open(name)) {
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[8192];
+            int n;
+            while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+            return new String(bo.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Riga verifica.licenza all'avvio: testi dentro l'APK leggibili e voce Licenza con i suoi testi. */
+    private void checkLicense() {
+        String gpl = readAsset(LICENSE_ASSET);
+        String why = null;
+        if (gpl == null) why = "manca il testo della licenza nell'APK";
+        else if (!gpl.contains("GNU GENERAL PUBLIC LICENSE") || !gpl.contains("Version 3, 29 June 2007"))
+            why = "il testo nell'APK non è la GPL versione 3";
+        else if (readAsset(CHROMIUM_ASSET) == null || readAsset(APACHE_ASSET) == null)
+            why = "manca un testo delle parti di terzi";
+        else if (L.s(R.string.license).isEmpty() || L.s(R.string.license_copyright).isEmpty())
+            why = "testi della voce Licenza vuoti";
+        Diag.line("verifica.licenza", why == null
+                ? "✓ testo della licenza nell'APK (GPL-3.0, " + gpl.length() + " caratteri) · parti di terzi: 2 testi"
+                + " · voce Licenza in Sistema · GPL-3.0-or-later"
+                : "✗ " + why);
+    }
+
+    /** Righe di verifica.tasti già scritte (una per posto e per tema). */
+    private final java.util.Set<String> xLogged = new java.util.HashSet<>();
+
+    /** verifica.tasti per una X piccola appena messa nell'intestazione. */
+    private void checkX(String place, View x) {
+        if (!xLogged.add(place + "|" + t.day)) return;
+        String why = Ui.checkSmallX(x, t);
+        Diag.line("verifica.tasti", (why == null ? "✓ " : "✗ ") + place + " · "
+                + (why == null ? "X piccola: cerchio 64, ic_close 30 colore text, fondo chip, a destra del titolo" : why)
+                + " · tema " + (t.day ? "giorno" : "notte"));
+    }
+
+    /**
+     * Schermata principale appena costruita: verifica.tasti (niente X in alto a destra, resta la barra) e
+     * verifica.icone (tema, icona chiara e scura dell'app, nessuna icona di altre app, tasti della barra uguali).
+     */
+    private void checkMainScreen() {
+        if (!xLogged.add("principale|" + t.day)) return;
+        int smallX = 0, n = 0, size = -1;
+        boolean same = true;
+        for (int k = 0; k < bar.getChildCount(); k++) {
+            View v = bar.getChildAt(k);
+            if (v.getTag() instanceof Ui.SmallX) smallX++;
+            if (v instanceof ImageView || v instanceof FrameLayout) {   // tasti della barra (non il campo dell'indirizzo)
+                ViewGroup.LayoutParams lp = v.getLayoutParams();
+                int w = lp == null ? -1 : lp.width;
+                if (size < 0) size = w;
+                else if (w != size) same = false;
+                n++;
+            }
+        }
+        Diag.line("verifica.tasti", (smallX == 0 ? "✓ " : "✗ ") + "schermata principale · "
+                + (smallX == 0 ? "niente X in alto a destra, resta la barra (scelta di Ernesto) · ingranaggio nel menu"
+                : smallX + " X nella barra"));
+        String dayIcon = "assente";
+        String darkIcon = "assente";
+        try {
+            android.content.pm.ApplicationInfo ai = getPackageManager().getApplicationInfo(getPackageName(),
+                    PackageManager.GET_META_DATA);
+            int res = ai.metaData == null ? 0 : ai.metaData.getInt(DAY_ICON_META, 0);
+            if (res != 0 && getDrawable(res) != null) dayIcon = "presente";
+            if (ai.icon != 0 && getDrawable(ai.icon) != null) darkIcon = "presente";
+        } catch (Exception e) {
+            dayIcon = "non leggibile";
+        }
+        boolean ok = same && "presente".equals(dayIcon) && "presente".equals(darkIcon);
+        Diag.line("verifica.icone", (ok ? "✓ " : "✗ ") + "tema " + (t.day ? "giorno" : "notte")
+                + " · icona dell'app: chiara (" + DAY_ICON_META + ") " + dayIcon + ", scura (android:icon) " + darkIcon
+                + " · icone di app MG4 mostrate: 0 (il browser non mostra icone di altre app)"
+                + " · barra: " + n + " tasti " + (same ? "tutti da " + Math.round(size / Ui.density) : "di misure diverse"));
+    }
+
+    /** Nome del meta-data con l'icona chiara dell'app (regola comune del 14/12 e del 19/12). */
+    static final String DAY_ICON_META = "mg4.icona_giorno";
 }

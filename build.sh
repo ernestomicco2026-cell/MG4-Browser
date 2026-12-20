@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright © 2026 ernestomicco2026-cell e gli autori dei contributi
 # Compila MG4 Browser (un'unica app per SWI68, SWI69, SWI132, SWI133) senza Gradle:
 # testi (8 lingue) -> aapt2 -> javac -> D8 -> firma v1+v2 con keys/platform.p12 (come le altre app MG4).
 # Uso: ./build.sh            (versione da version.properties)
@@ -134,14 +136,20 @@ fi
 LIBS="$T/androidx-webkit.jar:$T/androidx-core-util.jar"
 
 rm -rf "$OUT"
-mkdir -p "$OUT/res" "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT/tools" "$GEN"
+mkdir -p "$OUT/res" "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT/tools" "$OUT/assets" "$GEN"
 
 echo "==> testi (8 lingue)"
 python3 "$T/i18n.py"
 
+echo "==> testi delle licenze nell'APK (assets)"
+# 0.3.4: la voce Licenza mostra i testi senza internet: LICENSE (GPL-3.0) e licenses/*.txt delle parti di terzi
+mkdir -p "$OUT/assets/licenses"
+cp "$ROOT/LICENSE" "$OUT/assets/LICENSE"
+cp "$ROOT"/licenses/*.txt "$OUT/assets/licenses/"
+
 echo "==> risorse (aapt2)"
 "$T/aapt2" compile --dir "$APP/res" -o "$OUT/res/compiled.zip"
-"$T/aapt2" link -I "$ANDROID_JAR" --manifest "$APP/AndroidManifest.xml" \
+"$T/aapt2" link -I "$ANDROID_JAR" --manifest "$APP/AndroidManifest.xml" -A "$OUT/assets" \
   --min-sdk-version 26 --target-sdk-version 28 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
   --java "$OUT/gen" -o "$OUT/base.apk" "$OUT/res/compiled.zip"

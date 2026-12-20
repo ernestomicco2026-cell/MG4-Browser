@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright © 2026 ernestomicco2026-cell e gli autori dei contributi
 package com.mg4.browser;
 
 import android.app.PendingIntent;
@@ -29,9 +31,10 @@ import java.util.concurrent.TimeUnit;
  * L'APK (243 MB) sta nel repository Store diviso in pezzi sotto i 100 MB (limite di GitHub e del Worker), descritti
  * da {@link #MANIFEST}. I pezzi si scrivono direttamente nella sessione di installazione di Android mentre arrivano:
  * niente file temporanei e niente RAM occupata. Ogni pezzo si controlla con lo SHA-256; se la rete cade si riparte dal
- * pezzo successivo all'ultimo completato (la sessione resta salvata da Android). Se la rete e' lenta o cade, lo stesso
- * pezzo si riprova da solo fino a 5 volte (attese {@link #WAITS}), continuando dal byte a cui era arrivato quando il
- * server accetta le richieste Range.
+ * pezzo successivo all'ultimo completato (la sessione resta salvata da Android). Se la rete e' lenta o cade, o il
+ * server da' un errore passeggero (408, 429, 5xx e dalla 0.3.4 anche 403 e 404), lo stesso pezzo si riprova da solo
+ * fino a 6 tentativi con le regole di {@link Tentativi}, continuando dal byte a cui era arrivato quando il server
+ * accetta le richieste Range.
  * La WebView 138 e' firmata con la stessa chiave dell'originale, quindi si installa come aggiornamento di sistema.
  */
 final class WebViewUpdate {
@@ -52,19 +55,8 @@ final class WebViewUpdate {
         void installing();
     }
 
-    /** Attese prima dei nuovi tentativi dello stesso pezzo (secondi): 5 tentativi oltre il primo. */
-    static final int[] WAITS = {5, 15, 30, 60, 120};
-
-    /** Errore che si puo' superare riprovando lo stesso pezzo (rete lenta, connessione caduta, server occupato). */
-    private static final class Retry extends Exception {
-        private static final long serialVersionUID = 1L;
-        final String why;
-
-        Retry(String why) {
-            super(why, null, false, false);
-            this.why = why;
-        }
-    }
+    /** Conteggi dei tentativi dell'ultimo download, per la riga verifica.webview (solo numeri). */
+    private static Tentativi.Conti conti = new Tentativi.Conti();
 
     /** Stato di un pezzo tra un tentativo e l'altro: byte gia' scritti nella sessione e loro SHA-256 parziale. */
     private static final class Part {
@@ -239,46 +231,16 @@ final class WebViewUpdate {
         if (Rete.needsOk(c, dataOk)) throw new NeedData(total - offset);   // connessione dati: prima si chiede
 
         byte[] buf = new byte[64 * 1024];
-        for (int i = done; i < parts.length(); i++) {
-            JSONObject jp = parts.getJSONObject(i);
-            Part part = new Part(jp.getString("file"), (i + 1) + "/" + parts.length(), offset, jp.getLong("dimensione"));
-            String sha = jp.getString("sha256");
-            long t0 = android.os.SystemClock.elapsedRealtime();
-            int attempt = 1;
-            while (true) {
-                String why;
-                if (Rete.needsOk(c, dataOk)) throw new NeedData(total - part.offset);   // la rete e' passata ai dati
-                try {
-                    fetch(c, dataOk, api, pi, sid, part, buf, l, total);
-                    if (hex(part.md.digest()).equalsIgnoreCase(sha)) break;   // digest() azzera: va solo alla fine
-                    part.reset();
-                    why = "sha256 NON corrisponde";
-                } catch (Retry r) {
-                    why = r.why;
-                }
-                if (attempt > WAITS.length) {
-                    Diag.line("webview.pezzo", part.which + " · tentativo " + attempt + "/" + (WAITS.length + 1) + " · " + why
-                            + " · ricevuti " + part.got + "/" + part.size + " byte · tentativi finiti");
-                    throw new Fail(why.startsWith("sha256") ? -2 : 0, why);
-                }
-                int wait = WAITS[attempt - 1];
-                Diag.line("webview.pezzo", part.which + " · tentativo " + attempt + "/" + (WAITS.length + 1) + " · " + why
-                        + " · ricevuti " + part.got + "/" + part.size + " byte · riprovo tra " + wait + " s");
-                l.retrying(attempt + 1, WAITS.length + 1, wait);
-                try {
-                    Thread.sleep(wait * 1000L);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    throw new Fail(0, "interrotto");
-                }
-                attempt++;
-            }
-            Diag.line("webview.pezzo", part.which + " · " + part.size + " byte · "
-                    + (android.os.SystemClock.elapsedRealtime() - t0) / 1000 + " s · tentativi " + attempt
-                    + " · ripresa " + (part.resumed ? "sì" : "no") + " · sha256 ok");
-            offset += part.size;
-            sp.edit().putInt("parts_done", i + 1).apply();
-            l.progress(offset, total);
+        conti = new Tentativi.Conti();
+        String esito = "✗ ";
+        try {
+            downloadParts(c, dataOk, api, pi, sid, parts, done, offset, total, buf, l, sp);
+            esito = "✓ ";
+        } catch (NeedData nd) {
+            esito = "fermo in attesa dell'ok per i dati · ";
+            throw nd;
+        } finally {
+            Diag.line("verifica.webview", esito + conti.testo());
         }
 
         Diag.line("webview.installa", "conferma dell'installazione");
@@ -295,20 +257,64 @@ final class WebViewUpdate {
         Diag.line("webview.installa", "riuscita · si riavvia il browser");
     }
 
+    /** I pezzi da {@code done} in poi, ognuno con i tentativi di {@link Tentativi}. */
+    private static void downloadParts(Context c, boolean dataOk, Api api, PackageInstaller pi, int sid, JSONArray parts,
+                                      int done, long offset, long total, byte[] buf, Listener l, SharedPreferences sp)
+            throws Exception {
+        for (int i = done; i < parts.length(); i++) {
+            JSONObject jp = parts.getJSONObject(i);
+            Part part = new Part(jp.getString("file"), (i + 1) + "/" + parts.length(), offset, jp.getLong("dimensione"));
+            String sha = jp.getString("sha256");
+            long t0 = android.os.SystemClock.elapsedRealtime();
+            int attempts;
+            try {
+                attempts = Tentativi.esegui(part.which, part.size, () -> {
+                    if (Rete.needsOk(c, dataOk)) throw new NeedData(total - part.offset);   // la rete e' passata ai dati
+                    fetch(c, dataOk, api, pi, sid, part, buf, l, total);
+                    if (!hex(part.md.digest()).equalsIgnoreCase(sha)) {   // digest() azzera: va solo alla fine
+                        part.reset();
+                        throw new Tentativi.Riprova("sha256 NON corrisponde", -2);
+                    }
+                }, () -> part.got, (next, max, wait) -> {
+                    l.retrying(next, max, wait);
+                    try {
+                        Thread.sleep(wait * 1000L);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new Fail(0, "interrotto");
+                    }
+                }, testo -> Diag.line("webview.pezzo", testo), conti);
+            } catch (Tentativi.Finiti f) {
+                if (f.sempre404) {   // 404 a tutti i tentativi: forse il pezzo manca davvero sul server
+                    Diag.line("webview.pezzo", part.which + " · HTTP 404 a tutti i " + Tentativi.massimo()
+                            + " tentativi · indirizzo " + Api.BASE + "/scarica · file " + part.file);
+                }
+                // alla schermata: 403 e 404 col loro messaggio, sha256 a parte, tutto il resto come "rete" (come la 0.3.3)
+                throw new Fail(f.http == -2 ? -2 : f.http == 403 || f.http == 404 ? f.http : 0, f.why);
+            }
+            Diag.line("webview.pezzo", part.which + " · " + part.size + " byte · "
+                    + (android.os.SystemClock.elapsedRealtime() - t0) / 1000 + " s · tentativi " + attempts
+                    + " · ripresa " + (part.resumed ? "sì" : "no") + " · sha256 ok");
+            offset += part.size;
+            sp.edit().putInt("parts_done", i + 1).apply();
+            l.progress(offset, total);
+        }
+    }
+
     /**
      * Un tentativo di scaricare il pezzo dal byte part.got in poi, scrivendolo nella sessione al suo posto.
-     * Ritorna a pezzo completo; Retry se la rete cade (i byte arrivati restano e, se il server accetta Range, il
-     * tentativo dopo continua da li'); Fail per gli errori che riprovare non risolve.
+     * Ritorna a pezzo completo; Riprova se la rete cade o il server da' un errore passeggero (i byte arrivati restano
+     * e, se il server accetta Range, il tentativo dopo continua da li'); Fail per gli errori che riprovare non risolve.
      */
     private static void fetch(Context c, boolean dataOk, Api api, PackageInstaller pi, int sid, Part part, byte[] buf,
-                              Listener l, long total) throws Fail, Retry {
+                              Listener l, long total) throws Fail, Tentativi.Riprova {
         long from = part.got;
         HttpURLConnection conn;
         try {
             conn = api.stream(part.file, from);
         } catch (Api.Fail f) {
-            if (f.code == 0) throw new Retry("rete");
-            if (f.code == 408 || f.code == 429 || f.code / 100 == 5) throw new Retry("HTTP " + f.code);
+            if (f.code == 0) throw new Tentativi.Riprova("rete", 0);
+            if (Tentativi.passeggero(f.code)) throw new Tentativi.Riprova("HTTP " + f.code, f.code);
             Diag.line("webview.pezzo", part.which + " · errore HTTP " + f.code);
             throw new Fail(f.code, f.getMessage());
         }
@@ -320,7 +326,7 @@ final class WebViewUpdate {
             if (from > 0) {
                 int code = conn.getResponseCode();
                 String range = conn.getHeaderField("Content-Range");
-                if (code == 206 && range != null && range.trim().startsWith("bytes " + from + "-")) {
+                if (Tentativi.rangeAccettato(from, code, range)) {
                     part.resumed = true;
                 } else {   // il server manda il pezzo intero: si riscrive da capo
                     Diag.line("webview.pezzo", part.which + " · ripresa non accettata (HTTP " + code + ") · riparto da zero");
@@ -331,7 +337,7 @@ final class WebViewUpdate {
             in = conn.getInputStream();
         } catch (java.io.IOException e) {
             conn.disconnect();
-            throw new Retry(e.getClass().getSimpleName());
+            throw new Tentativi.Riprova(e.getClass().getSimpleName(), 0);
         }
         try {
             try {
@@ -366,14 +372,14 @@ final class WebViewUpdate {
             os = null;
         } catch (java.io.IOException e) {   // errore di scrittura: non si sa cosa e' finito sul disco, si rifa' il pezzo
             part.reset();
-            throw new Retry("scrittura " + e.getClass().getSimpleName());
+            throw new Tentativi.Riprova("scrittura " + e.getClass().getSimpleName(), 0);
         } finally {
             closeQuietly(os);
             closeQuietly(in);
             if (s != null) s.close();
             conn.disconnect();
         }
-        if (part.got < part.size) throw new Retry(readErr != null ? readErr : "pezzo incompleto");
+        if (part.got < part.size) throw new Tentativi.Riprova(readErr != null ? readErr : "pezzo incompleto", 0);
     }
 
     private static void closeQuietly(java.io.Closeable c) {
