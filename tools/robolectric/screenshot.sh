@@ -50,9 +50,9 @@ CFG
 
 echo "==> compilazione"
 find "$ROOT/app/java" "$R/gen" -name '*.java' > "$R/src.txt"
-echo "$T/robolectric/src/Schermate.java" >> "$R/src.txt"
+ls "$T"/robolectric/src/*.java >> "$R/src.txt"
 javac -encoding UTF-8 -nowarn -d "$R/classes" -cp "$T/android.jar:$LIBS$CP" @"$R/src.txt" 2>&1 | grep -v -E 'Picked up|^Note:' || true
 
 echo "==> screenshot"
 java -Dmg4.out="$ROOT/build/screenshot" -Drobolectric.offline=true -Drobolectric.dependency.dir="$R/android-all" -Dstdout.encoding=UTF-8 -Drobolectric.logging=stdout \
-  -cp "$R/cfg:$R/classes:$LIBS$CP:$T/android.jar" org.junit.runner.JUnitCore com.mg4.browser.Schermate 2>&1 | grep -v 'Picked up'
+  -cp "$R/cfg:$R/classes:$LIBS$CP:$T/android.jar" org.junit.runner.JUnitCore com.mg4.browser.Schermate com.mg4.browser.Readme 2>&1 | grep -v 'Picked up'
