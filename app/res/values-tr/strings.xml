@@ -163,4 +163,27 @@
     <string name="tp_marks" formatted="false">Markalar</string>
     <string name="tp_marks_sub" formatted="false">MG ve SAIC marka ve logoları sahiplerine aittir. MG4 Browser; MG, SAIC, Google veya Chromium projesiyle bağlantısı olmayan bağımsız bir projedir.</string>
     <string name="license_unreadable" formatted="false">Lisans metni açılamıyor.</string>
+    <string name="drive_use" formatted="false">Tarayıcıyı sürüş sırasında kullan</string>
+    <string name="drive_use_sub" formatted="false">Varsayılan olarak kapalı. Açarsan sürüş sırasında sayfa üstte bir uyarıyla kullanılabilir kalır. Videolar yine de durur.</string>
+    <string name="drive_use_old" formatted="false">Güncel web motoru gerekir: o zamana kadar sürüş sırasında bu açık olsa da sayfa durur.</string>
+    <string name="drive_use_q" formatted="false">Sürüş sırasında tarayıcıyı kullanmak dikkatini dağıtabilir ve trafik kuralları bunu sürücüye yasaklar. Sorumluluk sana aittir.</string>
+    <string name="drive_banner" formatted="false">Sürüş halinde: yola dikkat</string>
+    <string name="btn_activate" formatted="false">Etkinleştir</string>
+    <string name="ok" formatted="false">Tamam</string>
+    <string name="officina_title" formatted="false">Servis modu</string>
+    <string name="officina_sub" formatted="false">Birkaç gün boyunca otomatik indirme, yenilikler ve otomatik kayıt gönderimi yok. Süre bitince her şey eskisi gibi olur.</string>
+    <string name="officina_until_mine" formatted="true">%1$s tarihine kadar açık</string>
+    <string name="officina_end" formatted="false">Bitir</string>
+    <string name="officina_start" formatted="false">Servis modunu aç</string>
+    <string name="officina_start_sub" formatted="true">%1$s tarihine kadar, sonra kendiliğinden biter.</string>
+    <string name="officina_q" formatted="true">Servis modu açılsın mı? %1$s tarihine kadar tarayıcı kendiliğinden bir şey indirmez ve yenilikleri göstermez. Süre bitince her şey eskisi gibi olur.</string>
+    <string name="officina_store" formatted="false">MG4 Store servis modu</string>
+    <string name="officina_store_sub" formatted="true">Store\'dan %1$s tarihine kadar açıldı: tarayıcı için de geçerlidir ve Store\'dan bitirilir.</string>
+    <string name="days_1" formatted="false">1 gün</string>
+    <string name="days_3" formatted="false">3 gün</string>
+    <string name="days_7" formatted="false">7 gün</string>
+    <string name="novita_title" formatted="true">%1$s sürümündeki yenilikler</string>
+    <string name="novita_035_1" formatted="false">Video ve ekran bölümünde yeni «Tarayıcıyı sürüş sırasında kullan» seçeneği: varsayılan olarak kapalı, açıkken üstte bir uyarı gösterir. Sürüş sırasında videolar yine durur.</string>
+    <string name="novita_035_2" formatted="false">Sistem bölümünde servis modu: 1, 3 veya 7 gün otomatik indirme yok. Tarayıcı MG4 Store\'unkini de izler.</string>
+    <string name="novita_035_3" formatted="false">Her güncellemeden sonra bu pencere yenilikleri özetler.</string>
 </resources>

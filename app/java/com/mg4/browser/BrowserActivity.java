@@ -113,6 +113,8 @@ public class BrowserActivity extends Activity {
         Tab parent;
         long used;
         int blocked;
+        /** 0.3.5: riquadri della pagina (anche iframe di altri siti) che ricevono l'ordine di fermare i video. */
+        final List<androidx.webkit.JavaScriptReplyProxy> frames = new ArrayList<>();
     }
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -129,6 +131,15 @@ public class BrowserActivity extends Activity {
     /** Stato di marcia applicato alle pagine (0.3.3): pagine ferme, timer fermi, velo sopra la pagina. */
     private boolean guardOn, timersPaused;
     private FrameLayout veil;
+    /** 0.3.5: banner «In marcia: attenzione alla guida» (voce «Usa il browser in marcia» accesa). */
+    private LinearLayout driveBanner;
+    private String lastMarcia;
+    /** 0.3.5: modalità officina (sua o comune dello Store). */
+    private boolean officinaOn;
+    private android.database.ContentObserver officinaObs;
+    private int officinaDays = 3;
+    private static final int[] OFFICINA_DAYS = {1, 3, 7};
+    static final String PREF_DRIVE_USE = "drive_use";
     private boolean webReady;
     /** Stato dell'aggiornamento del motore web in corso (per le impostazioni mentre si naviga). */
     private volatile String updState;
@@ -179,13 +190,20 @@ public class BrowserActivity extends Activity {
         drive = new DriveGuard(this, this::onMoving);
         if (prefs.contains("drive_pause")) prefs.edit().remove("drive_pause").apply();   // 0.3.3: la regola non si spegne piu'
         t = Theme.resolve(this, prefs);
+        officinaOn = Officina.attiva(this);
+        officinaObs = Officina.osserva(this, this::onOfficinaChange);
+        checkOfficina();
+        scheduleOfficinaEnd();
 
         netType = Rete.now(this);
         watchNetwork();
         boolean needed = WebViewUpdate.needed(this);
         boolean now = prefs.getBoolean("setup_now", false);
         prefs.edit().remove("setup_now").apply();
-        if (needed && (now || !prefs.getBoolean("setup_later", false))) {
+        if (needed && !now && officinaOn) {   // 0.3.5: in officina il motore web non si scarica da solo
+            Diag.line("officina", "motore web non scaricato da solo (si può aggiornare da Impostazioni → Motore web)");
+            startBrowser(getIntent());
+        } else if (needed && (now || !prefs.getBoolean("setup_later", false))) {
             // schermata del motore web: in Wi-Fi il download parte da solo, con i dati si chiede (dopo aver letto
             // l'elenco, pochi kB, per dire quanti MB servono)
             showSetup();
@@ -193,7 +211,7 @@ public class BrowserActivity extends Activity {
         } else {
             startBrowser(getIntent());
             // rimandato con "Più tardi": in Wi-Fi si scarica comunque da solo, in sottofondo
-            if (needed && netType == Rete.WIFI) beginUpdate(false, "wifi all'avvio");
+            if (needed && netType == Rete.WIFI && !officinaOn) beginUpdate(false, "wifi all'avvio");
         }
     }
 
@@ -243,7 +261,8 @@ public class BrowserActivity extends Activity {
         if (isDestroyed() || WebViewUpdate.running() || !WebViewUpdate.needed(this)) return;
         if (n == Rete.WIFI) {
             // in Wi-Fi il motore si scarica da solo; dopo un errore si aspetta un po' prima di riprovare da soli
-            if (setupVisible() || System.currentTimeMillis() - lastUpdateFail > 10 * 60_000L) beginUpdate(false, "wifi tornato");
+            // (0.3.5: in officina solo se la schermata del motore e' aperta, cioe' l'ha chiesto l'utente)
+            if (setupVisible() || (!officinaOn && System.currentTimeMillis() - lastUpdateFail > 10 * 60_000L)) beginUpdate(false, "wifi tornato");
         } else if (n == Rete.DATI && setupVisible() && !setupAsking && !dataRefused) {
             beginUpdate(false, "rete dati sulla schermata del motore");   // fara' la domanda con i MB
         }
@@ -295,6 +314,8 @@ public class BrowserActivity extends Activity {
         applyGuard(false);
         main.removeCallbacks(themeCheck);
         main.postDelayed(themeCheck, 60_000);
+        onOfficinaChange();   // la sua officina puo' essere scaduta mentre il browser era chiuso
+        main.postDelayed(() -> maybeNovita("ritorno al browser"), 1500);
     }
 
     /** Il launcher cambia giorno/notte da solo: si ricontrolla ogni minuto mentre il browser e' aperto. */
@@ -327,6 +348,8 @@ public class BrowserActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         drive.destroy();
+        Officina.smetti(this, officinaObs);
+        main.removeCallbacks(officinaTick);
         if (recognizer != null) recognizer.destroy();
         for (Tab x : tabs) if (x.web != null) x.web.destroy();
         net.shutdown();   // senza interrompere: un aggiornamento del motore in corso deve poter finire
@@ -772,6 +795,7 @@ public class BrowserActivity extends Activity {
         applyGuard(false);
         main.removeCallbacks(themeCheck);
         main.postDelayed(themeCheck, 60_000);
+        main.postDelayed(() -> maybeNovita("apertura"), 1500);   // dopo il primo giro di layout
     }
 
     private String urlFrom(Intent i) {
@@ -911,6 +935,8 @@ public class BrowserActivity extends Activity {
         prlp.bottomMargin = -Ui.dp(2);
         col.addView(progress, prlp);
 
+        driveBanner = buildDriveBanner();   // 0.3.5: sopra la pagina, la spinge giu' (non copre i comandi del sito)
+        col.addView(driveBanner, new LinearLayout.LayoutParams(-1, Ui.dp(DRIVE_BANNER_H)));
         content = new FrameLayout(this);
         content.setBackgroundColor(t.bg);
         col.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -1127,8 +1153,11 @@ public class BrowserActivity extends Activity {
         if (x.web != null) {
             if (x.web.getParent() != null) ((ViewGroup) x.web.getParent()).removeView(x.web);
             content.addView(x.web, 0, new FrameLayout.LayoutParams(-1, -1));
-            if (guardOn) guardWeb(x);
-            else x.web.onResume();
+            if (marcia().pagineFerme) guardWeb(x);
+            else {
+                x.web.onResume();
+                if (guardOn) pauseVideos(x, true);   // voce accesa: pagina libera, video fermi
+            }
         }
         if (TextUtils.isEmpty(x.url)) showHome();
         else showWeb();
@@ -1484,7 +1513,8 @@ public class BrowserActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(w, true);
         applyDark(x);   // prima del caricamento: niente lampo bianco di notte
         w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true);
-        if (guardOn) guardWeb(x);   // scheda nuova in marcia: ferma da subito
+        installFrameGuard(x);   // 0.3.5: ferma i video anche negli iframe di altri siti, con la pagina libera
+        if (marcia().pagineFerme) guardWeb(x);   // scheda nuova in marcia: ferma da subito
 
         w.setWebViewClient(new WebViewClient() {
             @Override
@@ -1888,25 +1918,41 @@ public class BrowserActivity extends Activity {
         applyGuard(moving);
         if (moving) {
             exitFullscreen();
-            showBanner(L.s(R.string.drive_paused), 4000);
+            if (!marcia().banner) showBanner(L.s(R.string.drive_paused), 4000);   // con la voce accesa c'e' gia' il banner fisso
+        } else {
+            main.postDelayed(() -> maybeNovita("auto ferma"), 1500);   // novità rimandate in marcia
         }
     }
 
+    /** 0.3.5: cosa succede adesso (RegolaMarcia): pagine ferme o libere, banner, video fermi. */
+    private RegolaMarcia.Esito marcia() {
+        return RegolaMarcia.decidi(guardOn, driveUse(), webReady && WebFeatures.frameScripts());
+    }
+
+    private boolean driveUse() {
+        return prefs.getBoolean(PREF_DRIVE_USE, false);
+    }
+
     /**
-     * Applica lo stato di marcia a tutte le schede. In marcia: video in pausa (anche il JS della pagina), WebView.onPause()
-     * di ogni scheda e pauseTimers() (fermano anche i video negli iframe di altri siti), velo con l'avviso. Da fermi:
-     * resumeTimers(), onResume() della scheda davanti, via il velo. Le pagine si riprendono solo con il browser davanti.
+     * Applica lo stato di marcia a tutte le schede. In marcia i video si fermano sempre (JS della pagina e, con la
+     * WebView aggiornata, uno script in ogni iframe). Voce spenta: anche WebView.onPause() di ogni scheda e
+     * pauseTimers() (fermano anche gli iframe), velo con l'avviso. Voce accesa: pagine libere e banner in alto.
+     * Da fermi: resumeTimers(), onResume() della scheda davanti, via velo e banner. Le pagine si riprendono solo con il
+     * browser davanti.
      */
     private void applyGuard(boolean justStarted) {
         if (!webReady) return;
+        RegolaMarcia.Esito e = marcia();
         boolean ok = true;
         WebView any = null;
         for (Tab x : tabs) {
             if (x.web == null) continue;
             any = x.web;
-            if (guardOn) ok &= guardWeb(x);
+            frameState(x, guardOn);
+            if (e.pagineFerme) ok &= guardWeb(x);
+            else if (guardOn) pauseVideos(x, true);
         }
-        if (!guardOn && foreground) {
+        if (!e.pagineFerme && foreground) {
             if (timersPaused && any != null) {
                 try {
                     any.resumeTimers();
@@ -1915,10 +1961,87 @@ public class BrowserActivity extends Activity {
                 }
             }
             if (tab != null && tab.web != null) tab.web.onResume();
-            for (Tab x : tabs) pauseVideos(x, false);   // dopo onResume: riparte il video fermato per la marcia
+            if (!guardOn) for (Tab x : tabs) pauseVideos(x, false);   // dopo onResume: riparte il video fermato per la marcia
         }
         updateVeil();
-        if (justStarted && guardOn && foreground) drive.paused(ok && (any == null || timersPaused));
+        updateDriveBanner(e);
+        drive.uso = (driveUse() ? "voce accesa" : "voce spenta") + " · pagine " + (e.pagineFerme ? "ferme" : "libere")
+                + " · video fermi sì" + (driveUse() && !WebFeatures.frameScripts() ? " (motore web vecchio: pagine ferme)" : "");
+        if (justStarted && guardOn && foreground) drive.paused(e.pagineFerme ? ok && (any == null || timersPaused) : WebFeatures.frameScripts());
+    }
+
+    /** Script in ogni riquadro della pagina: in marcia ferma i video e chiude lo schermo intero; da fermi li riprende. */
+    private static final String FRAME_JS = "(function(){if(window.__mg4g)return;window.__mg4g=1;var d=false,ch=window.mg4guida;"
+            + "function stop(){document.querySelectorAll('video').forEach(function(v){if(!v.paused){v.__mg4p=1;v.pause();}});"
+            + "try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();}catch(e){}}"
+            + "function go(){document.querySelectorAll('video').forEach(function(v){if(v.__mg4p){v.__mg4p=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}});}"
+            + "document.addEventListener('play',function(e){if(d&&e.target&&e.target.tagName==='VIDEO')e.target.pause();},true);"
+            + "if(ch){ch.onmessage=function(m){var on=m.data==='1';if(on)stop();if(on===d)return;d=on;if(!on)go();};ch.postMessage('ciao');}})()";
+
+    /** Con la WebView aggiornata: script in tutti i riquadri (anche di altri siti) e canale per l'ordine «ferma i video». */
+    private void installFrameGuard(Tab x) {
+        if (x.web == null || !WebFeatures.frameScripts()) return;
+        try {
+            java.util.Set<String> all = java.util.Collections.singleton("*");
+            androidx.webkit.WebViewCompat.addWebMessageListener(x.web, "mg4guida", all, (view, msg, origin, isMain, reply) -> {
+                synchronized (x.frames) {
+                    x.frames.add(reply);
+                    if (x.frames.size() > 64) x.frames.remove(0);   // riquadri di pagine vecchie: si tengono gli ultimi
+                }
+                reply.postMessage(guardOn ? "1" : "0");
+            });
+            androidx.webkit.WebViewCompat.addDocumentStartJavaScript(x.web, FRAME_JS, all);
+        } catch (Throwable e) {
+            Diag.line("guida.marcia", "script nei riquadri non installato · " + e.getClass().getSimpleName());
+        }
+    }
+
+    private void frameState(Tab x, boolean on) {
+        List<androidx.webkit.JavaScriptReplyProxy> copy;
+        synchronized (x.frames) {
+            copy = new ArrayList<>(x.frames);
+        }
+        for (androidx.webkit.JavaScriptReplyProxy r : copy) {
+            try {
+                r.postMessage(on ? "1" : "0");
+            } catch (Throwable ignored) {   // riquadro gia' chiuso
+            }
+        }
+    }
+
+    /** Altezza del banner in marcia (dp): al massimo 40, come chiede la regola. */
+    static final int DRIVE_BANNER_H = 40;
+    /** Testo scuro sul banner caldo FF7A3D: il "text" giorno della palette, leggibile di giorno e di notte. */
+    static final int ON_WARM = 0xFF111318;
+
+    private LinearLayout buildDriveBanner() {
+        LinearLayout b = Ui.row(this);
+        b.setGravity(Gravity.CENTER);
+        b.setBackgroundColor(t.warm);
+        b.setPadding(Ui.dp(16), 0, Ui.dp(16), 0);
+        ImageView ic = new ImageView(this);
+        ic.setImageResource(R.drawable.ic_warn);
+        ic.setColorFilter(ON_WARM);
+        b.addView(ic, new LinearLayout.LayoutParams(Ui.dp(24), Ui.dp(24)));
+        TextView tx = Ui.text(this, L.s(R.string.drive_banner), 18, ON_WARM, true);
+        tx.setPadding(Ui.dp(10), 0, 0, 0);
+        tx.setSingleLine(true);
+        b.addView(tx);
+        b.setVisibility(View.GONE);
+        b.setTag("guida.banner");
+        return b;
+    }
+
+    private void updateDriveBanner(RegolaMarcia.Esito e) {
+        if (driveBanner == null) return;
+        boolean show = e.banner;
+        driveBanner.setVisibility(show ? View.VISIBLE : View.GONE);
+        // solo quando cambia: banner mostrato / tolto, o voce accesa con il motore web vecchio (pagine ferme)
+        String key = show ? "banner mostrato" : e.perche.contains("motore") ? e.perche : "banner tolto";
+        if (!key.equals(lastMarcia)) {
+            if (lastMarcia != null || !"banner tolto".equals(key)) Diag.line("guida.marcia", key + (guardOn ? " · in marcia" : " · auto ferma"));
+            lastMarcia = key;
+        }
     }
 
     /** Ferma una scheda per la marcia. True se pagina e timer sono fermi. */
@@ -1959,7 +2082,7 @@ public class BrowserActivity extends Activity {
     /** Velo sopra la pagina in marcia; sulla pagina iniziale (niente video) non serve. */
     private void updateVeil() {
         if (veil == null) return;
-        boolean show = guardOn && tab != null && tab.web != null && home.getVisibility() != View.VISIBLE;
+        boolean show = marcia().pagineFerme && tab != null && tab.web != null && home.getVisibility() != View.VISIBLE;
         veil.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show) veil.bringToFront();
     }
@@ -2349,6 +2472,7 @@ public class BrowserActivity extends Activity {
         settingsSection = -1;
         settingsSub = 0;
         goFullscreen();
+        main.postDelayed(() -> maybeNovita("impostazioni chiuse"), 800);
     }
 
     /** Ricostruisce la sezione aperta (dopo un cambio), tenendo la posizione dello scorrimento. */
@@ -2551,6 +2675,26 @@ public class BrowserActivity extends Activity {
     private void fillVideo() {
         LinearLayout g = group(L.s(R.string.grp_video));
         noteItem(g, L.s(R.string.drive_pause), L.s(R.string.drive_pause_sub));
+        // 0.3.5: browser in marcia a scelta dell'utente (spenta di serie), con avviso; i video restano fermi
+        String dsub = L.s(R.string.drive_use_sub) + (WebFeatures.frameScripts() ? "" : "\n" + L.s(R.string.drive_use_old));
+        switchItem(g, L.s(R.string.drive_use), dsub, driveUse(), on -> {
+            if (!on) {
+                prefs.edit().putBoolean(PREF_DRIVE_USE, false).apply();
+                Diag.line("guida.marcia", "voce spenta");
+                applyGuard(false);
+                return;
+            }
+            confirm(L.s(R.string.drive_use_q), L.s(R.string.btn_activate), L.s(R.string.cancel), false, true, ok -> {
+                if (ok) {
+                    prefs.edit().putBoolean(PREF_DRIVE_USE, true).apply();
+                    Diag.line("guida.marcia", "voce accesa · conferma data");
+                    applyGuard(false);
+                } else {
+                    Diag.line("guida.marcia", "conferma annullata · voce resta spenta");
+                }
+                refreshSettings();
+            });
+        });
         LinearLayout s = group(L.s(R.string.grp_screen));
         int zoom = prefs.getInt("text_zoom", 115), sel = 1;
         String[] opts = new String[TEXT_ZOOM.length];
@@ -2637,6 +2781,7 @@ public class BrowserActivity extends Activity {
         LinearLayout i = group(L.s(R.string.grp_info));
         infoItem(i, L.s(R.string.app_name), L.f(R.string.version_n, BuildInfo.VERSION));
         infoItem(i, L.s(R.string.about_model), Firmware.logModel(this));
+        fillOfficina();
         // 0.3.4: licenza GPL-3.0 o successive, sopra Disinstalla
         LinearLayout lg = group(L.s(R.string.license));
         buttonItem(lg, L.s(R.string.license), L.s(R.string.license_sub), L.s(R.string.license_open), false,
@@ -2820,4 +2965,202 @@ public class BrowserActivity extends Activity {
 
     /** Nome del meta-data con l'icona chiara dell'app (regola comune del 14/12 e del 19/12). */
     static final String DAY_ICON_META = "mg4.icona_giorno";
+
+    // ---------------------------------------------------------------- 0.3.5: modalità officina
+
+    /** Sistema → Modalità officina: 1 / 3 / 7 giorni e Attiva, oppure Termina; nota se c'e' quella comune dello Store. */
+    private void fillOfficina() {
+        LinearLayout og = group(L.s(R.string.officina_title));
+        long now = System.currentTimeMillis(), mia = Officina.mia(this), com = Officina.comune(this);
+        if (mia > now) {
+            buttonItem(og, L.s(R.string.officina_title), L.f(R.string.officina_until_mine, Officina.data(mia)),
+                    L.s(R.string.officina_end), false, () -> {
+                        Officina.termina(this);
+                        onOfficinaChange();
+                        refreshSettings();
+                    });
+        } else {
+            String[] names = {L.s(R.string.days_1), L.s(R.string.days_3), L.s(R.string.days_7)};
+            int sel = 1;
+            for (int k = 0; k < OFFICINA_DAYS.length; k++) if (OFFICINA_DAYS[k] == officinaDays) sel = k;
+            choiceItem(og, L.s(R.string.officina_title), L.s(R.string.officina_sub), names, sel, 3, k -> {
+                officinaDays = OFFICINA_DAYS[k];
+                refreshSettings();
+            });
+            final String until = Officina.data(now + officinaDays * Officina.GIORNO);
+            buttonItem(og, L.s(R.string.officina_start), L.f(R.string.officina_start_sub, until), L.s(R.string.btn_activate), false,
+                    () -> confirm(L.f(R.string.officina_q, until), L.s(R.string.btn_activate), L.s(R.string.cancel), false, true, ok -> {
+                        if (ok) {
+                            Officina.avvia(this, officinaDays);
+                            onOfficinaChange();
+                        }
+                        refreshSettings();
+                    }));
+        }
+        if (com > now) noteItem(og, L.s(R.string.officina_store), L.f(R.string.officina_store_sub, Officina.data(com)));
+    }
+
+    /** Riga verifica.officina all'avvio. */
+    private void checkOfficina() {
+        long now = System.currentTimeMillis(), mia = Officina.mia(this), com = Officina.comune(this);
+        String meta = "?";
+        try {
+            android.content.pm.ApplicationInfo ai = getPackageManager().getApplicationInfo(getPackageName(), PackageManager.GET_META_DATA);
+            Object v = ai.metaData == null ? null : ai.metaData.get("mg4.officina_comune");
+            meta = String.valueOf(v);
+        } catch (Exception ignored) {
+        }
+        boolean ok = "1".equals(meta) && officinaObs != null;
+        Diag.line("verifica.officina", (ok ? "✓ " : "✗ ") + "officina " + Officina.chi(now, mia, com)
+                + " · sua " + (mia > now ? "fino al " + Officina.data(mia) : "spenta")
+                + " · comune (Store) " + (com > now ? "fino al " + Officina.data(com) : "spenta")
+                + " · cambi della chiave comune " + (officinaObs != null ? "seguiti" : "NON seguiti")
+                + " · meta-data mg4.officina_comune=" + meta
+                + " · nessuna lettura prima dello sblocco (il browser non parte all'accensione)");
+    }
+
+    private final Runnable officinaTick = this::onOfficinaChange;
+
+    /** Ricontrolla alla scadenza (o almeno ogni 6 ore) mentre il browser e' aperto. */
+    private void scheduleOfficinaEnd() {
+        main.removeCallbacks(officinaTick);
+        long f = Officina.fine(this);
+        if (f > 0) main.postDelayed(officinaTick, Math.max(1000, Math.min(f - System.currentTimeMillis() + 1000, 6 * 3600_000L)));
+    }
+
+    /** L'officina e' cambiata (scelta dell'utente, chiave dello Store, scadenza): alla fine riparte quello che aspettava. */
+    private void onOfficinaChange() {
+        boolean on = Officina.attiva(this);
+        scheduleOfficinaEnd();
+        if (on != officinaOn) {
+            officinaOn = on;
+            if (on) {
+                Diag.line("officina", "attiva (" + Officina.chi(this) + ") fino al " + Officina.data(Officina.fine(this))
+                        + " · sospesi: download da solo del motore web, elenco anti-pubblicità, novità, invio automatico dei log");
+            } else {
+                Diag.line("officina", "finita · riprendono aggiornamenti automatici, novità e invio dei log");
+                AdBlock.start(this);
+                LogSend.flushLater(this);
+                if (webReady && netType == Rete.WIFI && WebViewUpdate.needed(this) && !WebViewUpdate.running())
+                    beginUpdate(false, "fine officina");
+                main.postDelayed(() -> maybeNovita("fine officina"), 1500);
+            }
+        }
+        if (settingsOpen()) refreshSettings();
+    }
+
+    // ---------------------------------------------------------------- 0.3.5: finestra delle novità
+
+    /** Novità della 0.3.5 (2-5 voci brevi, regola comune del 20/12). */
+    private static final int[] NOVITA = {R.string.novita_035_1, R.string.novita_035_2, R.string.novita_035_3};
+    private FrameLayout novitaView;
+    private String novitaWhy;
+
+    /** Mostra le novità una volta per versione dopo un aggiornamento; altrimenti scrive perché no (una volta per motivo). */
+    private void maybeNovita(String when) {
+        if (!webReady || isFinishing() || isDestroyed() || (novitaView != null && novitaView.getParent() != null)) return;
+        boolean updated = false;
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            updated = pi.lastUpdateTime > pi.firstInstallTime;
+        } catch (Exception ignored) {
+        }
+        int seen = prefs.getInt("novita_vista", 0);
+        boolean call = false;
+        try {
+            android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE);
+            call = tm != null && tm.getCallState() != android.telephony.TelephonyManager.CALL_STATE_IDLE;
+        } catch (Throwable ignored) {
+        }
+        boolean front = foreground && hasWindowFocus() && !settingsOpen() && customView == null && !setupVisible();
+        String r = Novita.decidi(updated, seen, BuildInfo.CODE, guardOn, officinaOn, call, front);
+        if ("prima installazione".equals(r)) prefs.edit().putInt("novita_vista", BuildInfo.CODE).apply();
+        if (Novita.MOSTRA.equals(r)) {
+            String[] items = new String[NOVITA.length];
+            for (int k = 0; k < items.length; k++) items[k] = L.s(NOVITA[k]);
+            showNovita(BuildInfo.VERSION, items);
+            prefs.edit().putInt("novita_vista", BuildInfo.CODE).apply();
+            Diag.line("verifica.novita", "✓ mostrata (" + when + ") · lingua " + L.lang() + " · voci " + items.length);
+        } else if (!r.equals(novitaWhy)) {
+            novitaWhy = r;
+            Diag.line("verifica.novita", (r.startsWith("rimandata") ? "… " : "✓ ") + r + " (" + when + ") · lingua " + L.lang());
+        }
+    }
+
+    /**
+     * Riquadro delle novità come Confirm.notice() del launcher SWI68 2.0.x: sfondo scurito (nero 40% di giorno, 70% di
+     * notte, tocchi dietro bloccati), riquadro 1000 al centro, fondo panel, angoli 28, margini 44/36/30, titolo 32,
+     * punti tondi da 8, testo 20 con interlinea 1,1 e 12 tra le voci (l'elenco lungo scorre), un solo tasto OK alto 60.
+     */
+    private void showNovita(String version, String[] items) {
+        FrameLayout dim = new FrameLayout(this);
+        dim.setBackgroundColor(t.day ? 0x66000000 : 0xB3000000);
+        dim.setClickable(true);
+        LinearLayout card = Ui.column(this);
+        card.setBackground(Ui.round(t.panel, 28));
+        card.setPadding(Ui.dp(44), Ui.dp(36), Ui.dp(44), Ui.dp(30));
+        card.setClickable(true);
+        TextView title = Ui.text(this, L.f(R.string.novita_title, version), 32, t.text, false);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        card.addView(title);
+        LinearLayout list = Ui.column(this);
+        for (String it : items) {
+            LinearLayout r = Ui.row(this);
+            r.setGravity(Gravity.TOP);
+            View dot = new View(this);
+            dot.setBackground(Ui.round(t.text, 4));
+            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(Ui.dp(8), Ui.dp(8));
+            dl.topMargin = Ui.dp(10);
+            dl.rightMargin = Ui.dp(16);
+            r.addView(dot, dl);
+            TextView tv = Ui.text(this, it, 20, t.text, false);
+            tv.setLineSpacing(0, 1.1f);
+            r.addView(tv, new LinearLayout.LayoutParams(0, -2, 1));
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+            rl.topMargin = Ui.dp(12);
+            list.addView(r, rl);
+        }
+        ScrollView sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(list);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
+        sl.topMargin = Ui.dp(12);
+        // l'elenco lungo scorre dentro il riquadro: spazio per titolo, tasto e margini (30 sopra e sotto)
+        int maxList = getResources().getDisplayMetrics().heightPixels - Ui.dp(30 + 30 + 36 + 30 + 44 + 26 + 60 + 12);
+        card.addView(new MaxHeight(this, sv, maxList), sl);
+        LinearLayout btns = Ui.row(this);
+        btns.setGravity(Gravity.END);
+        TextView ok = button(L.s(R.string.ok), true);
+        ok.setMinHeight(Ui.dp(60));
+        ok.setOnClickListener(v -> {
+            if (dim.getParent() != null) ((ViewGroup) dim.getParent()).removeView(dim);
+            novitaView = null;
+        });
+        btns.addView(ok, new LinearLayout.LayoutParams(-2, Ui.dp(60)));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
+        bl.topMargin = Ui.dp(26);
+        card.addView(btns, bl);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Ui.dp(1000), -2, Gravity.CENTER);
+        lp.topMargin = Ui.dp(30);
+        lp.bottomMargin = Ui.dp(30);
+        dim.addView(card, lp);
+        root.addView(dim, new FrameLayout.LayoutParams(-1, -1));
+        novitaView = dim;
+    }
+
+    /** Contenitore che non supera un'altezza massima (l'elenco delle novità scorre dentro). */
+    private static final class MaxHeight extends FrameLayout {
+        private final int max;
+
+        MaxHeight(Context c, View child, int max) {
+            super(c);
+            this.max = max;
+            addView(child, new FrameLayout.LayoutParams(-1, -2));
+        }
+
+        @Override
+        protected void onMeasure(int w, int h) {
+            super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST));
+        }
+    }
 }

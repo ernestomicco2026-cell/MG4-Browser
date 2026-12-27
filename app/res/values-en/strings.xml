@@ -163,4 +163,27 @@
     <string name="tp_marks" formatted="false">Trademarks</string>
     <string name="tp_marks_sub" formatted="false">MG and SAIC trademarks and logos belong to their owners. MG4 Browser is an independent project, not affiliated with MG, SAIC, Google or the Chromium project.</string>
     <string name="license_unreadable" formatted="false">The licence text cannot be opened.</string>
+    <string name="drive_use" formatted="false">Use the browser while driving</string>
+    <string name="drive_use_sub" formatted="false">Off by default. If you turn it on, while driving the page stays usable with a notice at the top. Videos still stop.</string>
+    <string name="drive_use_old" formatted="false">Needs the updated web engine: until then, while driving the page stays stopped even with this on.</string>
+    <string name="drive_use_q" formatted="false">Using the browser while you drive can distract you, and traffic law forbids it for whoever is driving. You are responsible.</string>
+    <string name="drive_banner" formatted="false">Driving: keep your attention on the road</string>
+    <string name="btn_activate" formatted="false">Activate</string>
+    <string name="ok" formatted="false">OK</string>
+    <string name="officina_title" formatted="false">Service mode</string>
+    <string name="officina_sub" formatted="false">For a few days: no automatic downloads, no what\'s new window and no automatic log sending. When it ends, everything goes back to normal.</string>
+    <string name="officina_until_mine" formatted="true">On until %1$s</string>
+    <string name="officina_end" formatted="false">End</string>
+    <string name="officina_start" formatted="false">Turn on service mode</string>
+    <string name="officina_start_sub" formatted="true">Until %1$s, then it ends by itself.</string>
+    <string name="officina_q" formatted="true">Turn on service mode? Until %1$s the browser will not download anything by itself or show what\'s new. When it ends, everything goes back to normal.</string>
+    <string name="officina_store" formatted="false">MG4 Store service mode</string>
+    <string name="officina_store_sub" formatted="true">Turned on from the Store until %1$s: it also applies to the browser and is ended from the Store.</string>
+    <string name="days_1" formatted="false">1 day</string>
+    <string name="days_3" formatted="false">3 days</string>
+    <string name="days_7" formatted="false">7 days</string>
+    <string name="novita_title" formatted="true">What\'s new in version %1$s</string>
+    <string name="novita_035_1" formatted="false">New «Use the browser while driving» option in Video and screen: off by default, with a notice at the top when on. Videos still stop while driving.</string>
+    <string name="novita_035_2" formatted="false">Service mode in System: no automatic downloads for 1, 3 or 7 days. The browser also follows the one from MG4 Store.</string>
+    <string name="novita_035_3" formatted="false">After each update this window sums up what\'s new.</string>
 </resources>

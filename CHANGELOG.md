@@ -4,6 +4,12 @@
 
 ## Italiano
 
+#### 0.3.5
+- Nuova voce **Usa il browser in marcia** in Video e schermo, spenta di serie: con un avviso da confermare, in marcia la
+  pagina resta usabile con un banner in alto. I video in marcia restano fermi.
+- **Modalità officina** in Sistema (1, 3 o 7 giorni), anche insieme a quella di MG4 Store.
+- Finestra delle **novità** dopo un aggiornamento.
+
 #### 0.3.4
 - Il download del motore web riprova da solo anche gli errori 403 e 404 del server, fino a 6 tentativi per pezzo.
 - X per chiudere menu, pannelli e impostazioni uguale a tutte le app MG4; nelle impostazioni la X sta a destra del titolo.
@@ -46,6 +52,12 @@
   voce, aggiornamento del motore web (WebView 66 → 138) al primo avvio.
 
 ## English
+
+#### 0.3.5
+- New **Use the browser while driving** option in Video and screen, off by default: after a notice to confirm, while
+  driving the page stays usable with a banner at the top. Videos still stop while driving.
+- **Service mode** in System (1, 3 or 7 days), also together with MG4 Store's one.
+- **What's new** window after an update.
 
 #### 0.3.4
 - The web engine download now retries server errors 403 and 404 too, up to 6 attempts per piece.

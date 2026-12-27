@@ -50,8 +50,9 @@
 - Tutti i testi in 8 lingue (it, en, es, de, fr, pl, tr, pt) in `tools/i18n.py`: nessun testo scritto nel codice.
 - Palette MG4 fissa in `Theme.java` (fonte: Theme.java del launcher SWI68), niente colori nuovi senza chiedere.
   Tema giorno/notte quello applicato dal launcher.
-- Nessun comando all'auto (solo letture). Il browser va usato ad auto ferma; i video si fermano sopra gli 8 km/h:
-  regola fissa, senza interruttore. Velocità dal servizio dell'auto (vehiclecondition), GPS solo di riserva; senza
+- Nessun comando all'auto (solo letture). I video si fermano sopra gli 8 km/h: regola fissa, senza interruttore, anche
+  con la voce «Usa il browser in marcia» (0.3.5, spenta di serie, con avviso da confermare: in marcia pagine libere e
+  banner FF7A3D alto 40; senza WebView aggiornata pagine ferme come prima, `RegolaMarcia.java`). Velocità dal servizio dell'auto (vehiclecondition), GPS solo di riserva; senza
   nessuna fonte valida l'auto vale in marcia (`DriveGuard.java`).
 - MG4Dash e MG4 Control sono GPLv3: solo come spunto, senza copiarne il codice.
 
@@ -78,6 +79,15 @@
   pannelli, impostazioni e testo della licenza; nella schermata principale niente X (resta la barra). Icona scura
   `ic_launcher` (android:icon) e chiara `ic_launcher_giorno` (meta-data `mg4.icona_giorno`), da `tools/make_icon.py`.
   Righe `verifica.tasti`, `verifica.licenza`, `verifica.icone`, `verifica.webview`.
+
+## Officina e novità (0.3.5)
+- Modalità officina: sua (Sistema, 1/3/7 giorni, preferenza `officina_fino`) OPPURE comune di MG4 Store
+  (Settings.Global `mg4_officina_fino`, seguita con ContentObserver; la sua non la scrive). Meta-data
+  `mg4.officina_comune`=1. In officina: niente download da solo del motore web, niente elenco anti-pubblicità, novità
+  rimandate, log automatici in coda. `Officina.java`.
+- «Salta questa versione»: il browser non si aggiorna da solo (lo fa MG4 Store, che gestisce già il salto): nel browser
+  non c'è niente da fare (decisione di Ernesto del 27/12).
+- Novità dopo un aggiornamento: modello `Confirm.notice()` del launcher SWI68 2.0.x, `Novita.java`, `verifica.novita`.
 
 ## Come compilare
 ```bash

@@ -163,4 +163,27 @@
     <string name="tp_marks" formatted="false">Znaki towarowe</string>
     <string name="tp_marks_sub" formatted="false">Znaki i logo MG oraz SAIC należą do ich właścicieli. MG4 Browser to niezależny projekt, niezwiązany z MG, SAIC, Google ani projektem Chromium.</string>
     <string name="license_unreadable" formatted="false">Nie można otworzyć tekstu licencji.</string>
+    <string name="drive_use" formatted="false">Używaj przeglądarki w trakcie jazdy</string>
+    <string name="drive_use_sub" formatted="false">Domyślnie wyłączone. Po włączeniu w trakcie jazdy strona pozostaje dostępna z ostrzeżeniem u góry. Filmy i tak się zatrzymują.</string>
+    <string name="drive_use_old" formatted="false">Wymaga zaktualizowanego silnika WWW: do tego czasu w trakcie jazdy strona pozostaje zatrzymana, nawet gdy to jest włączone.</string>
+    <string name="drive_use_q" formatted="false">Korzystanie z przeglądarki podczas jazdy może rozpraszać, a przepisy ruchu drogowego zabraniają tego kierowcy. Odpowiedzialność ponosisz Ty.</string>
+    <string name="drive_banner" formatted="false">W trakcie jazdy: uważaj na drogę</string>
+    <string name="btn_activate" formatted="false">Włącz</string>
+    <string name="ok" formatted="false">OK</string>
+    <string name="officina_title" formatted="false">Tryb serwisowy</string>
+    <string name="officina_sub" formatted="false">Przez kilka dni bez automatycznego pobierania, nowości i automatycznego wysyłania logów. Po zakończeniu wszystko wraca do normy.</string>
+    <string name="officina_until_mine" formatted="true">Włączony do %1$s</string>
+    <string name="officina_end" formatted="false">Zakończ</string>
+    <string name="officina_start" formatted="false">Włącz tryb serwisowy</string>
+    <string name="officina_start_sub" formatted="true">Do %1$s, potem kończy się sam.</string>
+    <string name="officina_q" formatted="true">Włączyć tryb serwisowy? Do %1$s przeglądarka nie pobierze niczego sama i nie pokaże nowości. Po zakończeniu wszystko wraca do normy.</string>
+    <string name="officina_store" formatted="false">Tryb serwisowy MG4 Store</string>
+    <string name="officina_store_sub" formatted="true">Włączony w Store do %1$s: dotyczy też przeglądarki i kończy się go w Store.</string>
+    <string name="days_1" formatted="false">1 dzień</string>
+    <string name="days_3" formatted="false">3 dni</string>
+    <string name="days_7" formatted="false">7 dni</string>
+    <string name="novita_title" formatted="true">Nowości w wersji %1$s</string>
+    <string name="novita_035_1" formatted="false">Nowa opcja «Używaj przeglądarki w trakcie jazdy» w sekcji Wideo i ekran: domyślnie wyłączona, z ostrzeżeniem u góry, gdy jest włączona. Filmy w trakcie jazdy nadal się zatrzymują.</string>
+    <string name="novita_035_2" formatted="false">Tryb serwisowy w sekcji System: przez 1, 3 lub 7 dni bez automatycznego pobierania. Przeglądarka stosuje też tryb z MG4 Store.</string>
+    <string name="novita_035_3" formatted="false">Po każdej aktualizacji to okno podsumowuje nowości.</string>
 </resources>

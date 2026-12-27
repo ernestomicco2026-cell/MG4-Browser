@@ -17,7 +17,24 @@ import java.util.Collections;
 final class WebFeatures {
     private WebFeatures() {}
 
-    private static Boolean dark, requestedWith;
+    private static Boolean dark, requestedWith, frames;
+
+    /**
+     * 0.3.5: la WebView sa mettere uno script in OGNI riquadro (anche gli iframe di altri siti) e parlarci
+     * (WebMessageListener + script all'avvio del documento). Serve per fermare i video negli iframe con la pagina
+     * libera, quando la voce «Usa il browser in marcia» e' accesa. La WebView 66 non lo sa fare.
+     */
+    static boolean frameScripts() {
+        if (frames == null) {
+            try {
+                frames = WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
+                        && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);
+            } catch (Throwable t) {
+                frames = false;
+            }
+        }
+        return frames;
+    }
 
     /** Scuro vero del motore (FORCE_DARK): i siti con un tema scuro usano il loro, gli altri vengono scuriti dal motore. */
     static boolean nativeDark() {

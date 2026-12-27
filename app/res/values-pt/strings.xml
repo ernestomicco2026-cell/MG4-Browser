@@ -163,4 +163,27 @@
     <string name="tp_marks" formatted="false">Marcas</string>
     <string name="tp_marks_sub" formatted="false">As marcas e logótipos da MG e da SAIC pertencem aos seus proprietários. O MG4 Browser é um projeto independente, sem ligação à MG, SAIC, Google ou ao projeto Chromium.</string>
     <string name="license_unreadable" formatted="false">O texto da licença não abre.</string>
+    <string name="drive_use" formatted="false">Usar o navegador em andamento</string>
+    <string name="drive_use_sub" formatted="false">Desligada por omissão. Se a ligares, em andamento a página continua utilizável com um aviso no topo. Os vídeos param na mesma.</string>
+    <string name="drive_use_old" formatted="false">Precisa do motor web atualizado: até lá, em andamento a página fica parada mesmo com esta opção ligada.</string>
+    <string name="drive_use_q" formatted="false">Usar o navegador enquanto conduzes pode distrair-te e as regras de trânsito proíbem-no a quem conduz. A responsabilidade é tua.</string>
+    <string name="drive_banner" formatted="false">Em andamento: atenção à condução</string>
+    <string name="btn_activate" formatted="false">Ativar</string>
+    <string name="ok" formatted="false">OK</string>
+    <string name="officina_title" formatted="false">Modo oficina</string>
+    <string name="officina_sub" formatted="false">Durante alguns dias: sem transferências automáticas, sem novidades e sem envio automático de registos. No fim, tudo volta ao normal.</string>
+    <string name="officina_until_mine" formatted="true">Ativo até %1$s</string>
+    <string name="officina_end" formatted="false">Terminar</string>
+    <string name="officina_start" formatted="false">Ativar o modo oficina</string>
+    <string name="officina_start_sub" formatted="true">Até %1$s; depois termina sozinho.</string>
+    <string name="officina_q" formatted="true">Ativar o modo oficina? Até %1$s o navegador não vai transferir nada sozinho nem mostrar novidades. No fim, tudo volta ao normal.</string>
+    <string name="officina_store" formatted="false">Modo oficina do MG4 Store</string>
+    <string name="officina_store_sub" formatted="true">Ativado na Store até %1$s: também vale para o navegador e termina-se na Store.</string>
+    <string name="days_1" formatted="false">1 dia</string>
+    <string name="days_3" formatted="false">3 dias</string>
+    <string name="days_7" formatted="false">7 dias</string>
+    <string name="novita_title" formatted="true">Novidades da versão %1$s</string>
+    <string name="novita_035_1" formatted="false">Nova opção «Usar o navegador em andamento» em Vídeo e ecrã: desligada por omissão, com um aviso no topo quando ligada. Os vídeos em andamento continuam parados.</string>
+    <string name="novita_035_2" formatted="false">Modo oficina em Sistema: sem transferências automáticas durante 1, 3 ou 7 dias. O navegador também segue o do MG4 Store.</string>
+    <string name="novita_035_3" formatted="false">Depois de cada atualização, esta janela resume as novidades.</string>
 </resources>

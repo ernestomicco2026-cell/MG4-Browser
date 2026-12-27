@@ -38,6 +38,8 @@
         <!-- 0.3.4: icona chiara per il tema giorno (launcher, Store e Task Manager la leggono da qui);
              android:icon qui sopra e' la scura -->
         <meta-data android:name="mg4.icona_giorno" android:resource="@mipmap/ic_launcher_giorno" />
+        <!-- 0.3.5: segue la modalità officina comune (Settings.Global mg4_officina_fino, la scrive MG4 Store) -->
+        <meta-data android:name="mg4.officina_comune" android:value="1" />
 
         <activity
             android:name=".BrowserActivity"

@@ -15,6 +15,7 @@ public final class L {
     public static final String[] NAMES = {"Italiano", "English", "Español", "Deutsch", "Português", "Français", "Türkçe", "Polski"};
 
     private static Resources res;
+    private static String code = "en";
 
     private L() {}
 
@@ -27,10 +28,15 @@ public final class L {
     }
 
     public static void init(Context c, String pref) {
-        String code = resolve(pref);
+        code = resolve(pref);
         Configuration cfg = new Configuration(c.getApplicationContext().getResources().getConfiguration());
         cfg.setLocale(new Locale(code));
         res = c.getApplicationContext().createConfigurationContext(cfg).getResources();
+    }
+
+    /** 0.3.5: lingua in uso (per le righe di log, es. verifica.novita). */
+    public static String lang() {
+        return code;
     }
 
     public static String s(int id) {

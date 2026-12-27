@@ -163,4 +163,27 @@
     <string name="tp_marks" formatted="false">Marques</string>
     <string name="tp_marks_sub" formatted="false">Les marques et logos de MG et SAIC appartiennent à leurs propriétaires. MG4 Browser est un projet indépendant, sans lien avec MG, SAIC, Google ou le projet Chromium.</string>
     <string name="license_unreadable" formatted="false">Le texte de la licence ne s\'ouvre pas.</string>
+    <string name="drive_use" formatted="false">Utiliser le navigateur en roulant</string>
+    <string name="drive_use_sub" formatted="false">Désactivée par défaut. Si vous l\'activez, en roulant la page reste utilisable avec un avis en haut. Les vidéos s\'arrêtent quand même.</string>
+    <string name="drive_use_old" formatted="false">Nécessite le moteur web mis à jour : en attendant, en roulant la page reste arrêtée même si l\'option est activée.</string>
+    <string name="drive_use_q" formatted="false">Utiliser le navigateur en conduisant peut vous distraire, et le code de la route l\'interdit au conducteur. Vous en êtes responsable.</string>
+    <string name="drive_banner" formatted="false">En roulant : attention à la conduite</string>
+    <string name="btn_activate" formatted="false">Activer</string>
+    <string name="ok" formatted="false">OK</string>
+    <string name="officina_title" formatted="false">Mode atelier</string>
+    <string name="officina_sub" formatted="false">Pendant quelques jours : pas de téléchargements automatiques, pas de nouveautés ni d\'envoi automatique des journaux. À la fin, tout redevient comme avant.</string>
+    <string name="officina_until_mine" formatted="true">Actif jusqu\'au %1$s</string>
+    <string name="officina_end" formatted="false">Terminer</string>
+    <string name="officina_start" formatted="false">Activer le mode atelier</string>
+    <string name="officina_start_sub" formatted="true">Jusqu\'au %1$s, puis il se termine tout seul.</string>
+    <string name="officina_q" formatted="true">Activer le mode atelier ? Jusqu\'au %1$s, le navigateur ne téléchargera rien tout seul et n\'affichera pas les nouveautés. À la fin, tout redevient comme avant.</string>
+    <string name="officina_store" formatted="false">Mode atelier de MG4 Store</string>
+    <string name="officina_store_sub" formatted="true">Activé depuis le Store jusqu\'au %1$s : il vaut aussi pour le navigateur et se termine depuis le Store.</string>
+    <string name="days_1" formatted="false">1 jour</string>
+    <string name="days_3" formatted="false">3 jours</string>
+    <string name="days_7" formatted="false">7 jours</string>
+    <string name="novita_title" formatted="true">Nouveautés de la version %1$s</string>
+    <string name="novita_035_1" formatted="false">Nouvelle option « Utiliser le navigateur en roulant » dans Vidéo et écran : désactivée par défaut, avec un avis en haut quand elle est active. Les vidéos restent arrêtées en roulant.</string>
+    <string name="novita_035_2" formatted="false">Mode atelier dans Système : pas de téléchargements automatiques pendant 1, 3 ou 7 jours. Le navigateur suit aussi celui de MG4 Store.</string>
+    <string name="novita_035_3" formatted="false">Après chaque mise à jour, cette fenêtre résume les nouveautés.</string>
 </resources>

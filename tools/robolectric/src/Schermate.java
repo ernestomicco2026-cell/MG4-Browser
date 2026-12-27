@@ -81,6 +81,108 @@ public class Schermate {
         foto(a, "licenza-" + tema);
         call(a, "showLicenseText", "LICENSE", "GNU General Public License v3.0");
         foto(a, "licenza-testo-" + tema);
+        call(a, "closeLicenseText");
+
+        // 0.3.5: voce «Usa il browser in marcia» in Video e schermo, con la WebView aggiornata (come in auto)
+        setStatic(WebFeatures.class, "frames", Boolean.TRUE);
+        call(a, "openSettings", 2);
+        foto(a, "impostazioni-marcia-" + tema);
+        // finestra di conferma (e' un Dialog: si disegna sopra la schermata scurita)
+        Object answer = java.lang.reflect.Proxy.newProxyInstance(a.getClassLoader(),
+                new Class<?>[]{Class.forName("com.mg4.browser.BrowserActivity$Answer")}, (pr, m, ar) -> null);
+        android.app.Dialog d = (android.app.Dialog) callRet(a, "confirm", L.s(R.string.drive_use_q), L.s(R.string.btn_activate),
+                L.s(R.string.cancel), false, true, answer);
+        fotoDialog(a, d, "conferma-marcia-" + tema);
+        d.dismiss();
+        // Sistema con la modalità officina
+        call(a, "openSettings", 5);
+        android.widget.ScrollView sc = (android.widget.ScrollView) getField(a, "settingsScroll");
+        foto(a, "officina-tmp");   // primo giro di layout, poi in fondo dove c'e' l'officina
+        sc.scrollTo(0, Math.max(0, sc.getChildAt(0).getHeight() - sc.getHeight() - 150));
+        foto(a, "officina-" + tema);
+        call(a, "closeSettings");
+        // banner in marcia con la voce accesa: pagina libera, banner in alto
+        a.getSharedPreferences("browser", Context.MODE_PRIVATE).edit().putBoolean("drive_use", true).commit();
+        call(a, "go", "about:blank");
+        setField(a, "guardOn", true);
+        call(a, "applyGuard", false);
+        foto(a, "marcia-banner-" + tema);
+        setField(a, "guardOn", false);
+        call(a, "applyGuard", false);
+        // finestra delle novità: elenco della 0.3.5 e uno lungo che scorre
+        String[] corte = {L.s(R.string.novita_035_1), L.s(R.string.novita_035_2), L.s(R.string.novita_035_3)};
+        call(a, "showNovita", "0.3.5", corte);
+        foto(a, "novita-" + tema);
+        removeNovita(a);
+        String[] lunghe = new String[9];
+        for (int k = 0; k < lunghe.length; k++) lunghe[k] = corte[k % 3];
+        call(a, "showNovita", "0.3.5", lunghe);
+        foto(a, "novita-lunga-" + tema);
+        removeNovita(a);
+    }
+
+    private static void setStatic(Class<?> c, String name, Object v) throws Exception {
+        java.lang.reflect.Field f = c.getDeclaredField(name);
+        f.setAccessible(true);
+        f.set(null, v);
+    }
+
+    private static Object getField(Object o, String name) throws Exception {
+        java.lang.reflect.Field f = o.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(o);
+    }
+
+    private static void setField(Object o, String name, Object v) throws Exception {
+        java.lang.reflect.Field f = o.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        f.set(o, v);
+    }
+
+    private static void removeNovita(BrowserActivity a) throws Exception {
+        java.lang.reflect.Field f = a.getClass().getDeclaredField("novitaView");
+        f.setAccessible(true);
+        android.view.View v = (android.view.View) f.get(a);
+        if (v != null && v.getParent() != null) ((android.view.ViewGroup) v.getParent()).removeView(v);
+        f.set(a, null);
+    }
+
+    private static Object callRet(Object o, String name, Object... args) throws Exception {
+        for (Method m : o.getClass().getDeclaredMethods()) {
+            if (m.getName().equals(name) && m.getParameterCount() == args.length && m.getReturnType() != void.class) {
+                m.setAccessible(true);
+                Object r = m.invoke(o, args);
+                org.robolectric.shadows.ShadowLooper.idleMainLooper();
+                return r;
+            }
+        }
+        throw new NoSuchMethodException(name);
+    }
+
+    /** Schermata sotto scurita (come setDimAmount 0.6) con il Dialog al centro. */
+    private static void fotoDialog(BrowserActivity a, android.app.Dialog d, String name) throws Exception {
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        View root = a.getWindow().getDecorView();
+        root.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 1920, 720);
+        Bitmap b = Bitmap.createBitmap(1920, 720, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(b);
+        root.draw(cv);
+        cv.drawColor(0x99000000);
+        View dv = d.getWindow().getDecorView();
+        int w = Math.round(760 * a.getResources().getDisplayMetrics().density);
+        dv.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.AT_MOST));
+        dv.layout(0, 0, dv.getMeasuredWidth(), dv.getMeasuredHeight());
+        cv.save();
+        cv.translate((1920 - dv.getMeasuredWidth()) / 2f, (720 - dv.getMeasuredHeight()) / 2f);
+        dv.draw(cv);
+        cv.restore();
+        OUT.mkdirs();
+        try (FileOutputStream o = new FileOutputStream(new File(OUT, name + ".png"))) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        }
+        System.out.println("  screenshot: " + name + ".png");
     }
 
     private static void call(Object o, String name, Object... args) throws Exception {

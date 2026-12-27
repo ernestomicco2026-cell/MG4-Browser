@@ -76,9 +76,21 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/guida-notte.png" alt="Auto in movimento: pagina e video in pausa" width="100%"><br>
-<sub><b>In marcia</b>: pagina e video fermi, anche quelli di altri siti · <i><b>Driving</b>: page and videos paused, embedded ones too</i></sub></td>
+<sub><b>In marcia</b> (di serie): pagina e video fermi, anche quelli di altri siti · <i><b>Driving</b> (default): page and videos paused, embedded ones too</i></sub></td>
 <td width="50%" valign="top"><img src="screenshots/impostazioni-video.png" alt="Video e schermo" width="100%"><br>
-<sub>La regola dei video in <b>Video e schermo</b>: fissa, senza interruttore · <i>The video rule in <b>Video and screen</b>: fixed, no switch</i></sub></td>
+<sub><b>Video e schermo</b>: regola dei video fissa e voce «Usa il browser in marcia», spenta di serie · <i><b>Video and screen</b>: fixed video rule and the «Use the browser while driving» option, off by default</i></sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/conferma-marcia.png" alt="Conferma per l'uso in marcia" width="100%"><br>
+<sub>Accendendo la voce compare un avviso; <b>Annulla</b> è la scelta di serie · <i>Turning the option on shows a notice; <b>Cancel</b> is the default</i></sub></td>
+<td width="50%" valign="top"><img src="screenshots/marcia-banner.png" alt="Banner in marcia" width="100%"><br>
+<sub>Con la voce accesa, in marcia: pagina usabile e banner in alto; i video restano fermi · <i>With the option on, while driving: page usable, banner at the top; videos still stop</i></sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="screenshots/officina.png" alt="Modalità officina" width="100%"><br>
+<sub><b>Modalità officina</b> in Sistema: 1, 3 o 7 giorni · <i><b>Service mode</b> in System: 1, 3 or 7 days</i></sub></td>
+<td width="50%" valign="top"><img src="screenshots/novita.png" alt="Novità" width="100%"><br>
+<sub><b>Novità</b> dopo un aggiornamento, una volta per versione · <i><b>What's new</b> after an update, once per version</i></sub></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="screenshots/menu-notte.png" alt="Menu" width="100%"><br>
@@ -115,6 +127,16 @@ SWI133 (MG4 Luxury MY24) and DBI68 (Turkish market). The car software is detecte
   dentro le pagine di altri siti, lo schermo intero si chiude e sopra la pagina compare «Auto in movimento». Ad auto
   ferma ripartono. La velocità arriva dall'auto (il GPS serve solo di riserva); se non arriva da nessuna parte, il
   browser considera l'auto in marcia.
+- **Usa il browser in marcia** (Impostazioni → Video e schermo), **spenta di serie** anche per chi aggiorna. Accendendola
+  compare un avviso: usare il browser mentre guidi può distrarti ed è vietato dal Codice della strada a chi è alla
+  guida, e la responsabilità è tua (Annulla è la scelta di serie). Con la voce accesa, in marcia la pagina resta
+  usabile e in alto c'è un banner arancione «In marcia: attenzione alla guida», che sparisce da fermi. **I video restano
+  fermi** comunque, anche quelli dentro le pagine di altri siti, e lo schermo intero si chiude. Serve il motore web
+  aggiornato: con quello vecchio, in marcia la pagina resta ferma anche con la voce accesa.
+- **Modalità officina** (Impostazioni → Sistema): per 1, 3 o 7 giorni niente download automatici del motore web e
+  dell'elenco anti-pubblicità, niente finestra delle novità e niente invio automatico dei log (restano in coda). Alla
+  scadenza torna tutto come prima, anche dopo un riavvio. Il browser segue anche la modalità officina di MG4 Store.
+- **Novità** dopo un aggiornamento: un riquadro al centro, una volta per versione, mai in marcia.
 - **Pagine scure di notte** con lo scuro vero del motore web: i siti che hanno un tema scuro usano il loro.
 - **Impostazioni** in sei sezioni (Navigazione, Privacy, Video e schermo, Motore web, Aspetto e lingua, Sistema),
   come in tutte le app MG4.
@@ -185,11 +207,11 @@ Anche solo **2 €** sono un aiuto prezioso per continuare a sviluppare e provar
 
 ### Versioni
 
-#### 0.3.4
-- Il download del motore web riprova da solo anche gli errori 403 e 404 del server, fino a 6 tentativi per pezzo.
-- X per chiudere menu, pannelli e impostazioni uguale a tutte le app MG4; nelle impostazioni la X sta a destra del titolo.
-- Voce **Licenza** in Sistema: GPL-3.0 o successive, con il testo completo e le parti di terzi, anche senza internet.
-- Icona chiara per il tema giorno, letta da launcher, Store e Task Manager.
+#### 0.3.5
+- Nuova voce **Usa il browser in marcia** in Video e schermo, spenta di serie: con un avviso da confermare, in marcia la
+  pagina resta usabile con un banner in alto. I video in marcia restano fermi.
+- **Modalità officina** in Sistema (1, 3 o 7 giorni), anche insieme a quella di MG4 Store.
+- Finestra delle **novità** dopo un aggiornamento.
 
 Le versioni precedenti sono in [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -209,6 +231,16 @@ Le versioni precedenti sono in [`CHANGELOG.md`](CHANGELOG.md).
 - **Videos stop while driving** (fixed rule, no switch): above 8 km/h videos stop, including those embedded from other
   sites, full screen closes and «Car in motion» appears over the page. They resume when the car is stopped. The speed
   comes from the car (GPS is only a backup); if no speed is available at all, the browser treats the car as moving.
+- **Use the browser while driving** (Settings → Video and screen), **off by default**, also for those who update.
+  Turning it on shows a notice: using the browser while you drive can distract you, traffic law forbids it for whoever
+  is driving, and you are responsible (Cancel is the default). With the option on, while driving the page stays usable
+  and an orange «Driving: keep your attention on the road» banner sits at the top, gone when the car stops. **Videos
+  still stop**, including those embedded from other sites, and full screen closes. It needs the updated web engine:
+  with the old one, while driving the page stays stopped even with the option on.
+- **Service mode** (Settings → System): for 1, 3 or 7 days no automatic downloads of the web engine and of the ad-block
+  list, no what's new window and no automatic log sending (logs wait in the queue). When it ends everything goes back
+  to normal, even after a restart. The browser also follows MG4 Store's service mode.
+- **What's new** after an update: a box in the middle, once per version, never while driving.
 - **Dark pages at night** with the web engine's real dark mode: sites that have a dark theme use their own.
 - **Settings** in six sections (Browsing, Privacy, Video and screen, Web engine, Appearance and language, System),
   like every MG4 app.
@@ -280,11 +312,11 @@ Even just **€2** is a precious help to keep developing and testing new version
 
 ### Changelog
 
-#### 0.3.4
-- The web engine download now retries server errors 403 and 404 too, up to 6 attempts per piece.
-- The X that closes the menu, panels and settings is the same as in every MG4 app; in settings it sits next to the title.
-- **Licence** entry in System: GPL-3.0 or later, with the full text and third-party components, offline too.
-- Light icon for the day theme, read by the launcher, Store and Task Manager.
+#### 0.3.5
+- New **Use the browser while driving** option in Video and screen, off by default: after a notice to confirm, while
+  driving the page stays usable with a banner at the top. Videos still stop while driving.
+- **Service mode** in System (1, 3 or 7 days), also together with MG4 Store's one.
+- **What's new** window after an update.
 
 Earlier versions are in [`CHANGELOG.md`](CHANGELOG.md).
 

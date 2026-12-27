@@ -108,6 +108,10 @@ final class AdBlock {
                 SharedPreferences p = c.getSharedPreferences("browser", Context.MODE_PRIVATE);
                 long last = p.getLong("adblock_at", 0), now = System.currentTimeMillis();
                 if (now >= last && now - last < DAY_MS) return;
+                if (Officina.attiva(c)) {   // 0.3.5: in officina niente elenco giornaliero, resta quello che c'e'
+                    Diag.line("adblock.elenco", "non scaricato: modalità officina");
+                    return;
+                }
                 // il giorno si conta solo se il repository ha risposto: senza rete si riprova al prossimo avvio
                 if (download(c)) p.edit().putLong("adblock_at", now).apply();
             } catch (Throwable e) {

@@ -162,6 +162,12 @@ final class DriveGuard implements LocationListener, ServiceConnection {
         bg = null;
     }
 
+    /**
+     * 0.3.5: cosa fa il browser in marcia, per la riga verifica.guida (es. "voce spenta · pagine ferme · video fermi sì").
+     * Lo scrive BrowserActivity quando cambia la voce o lo stato.
+     */
+    volatile String uso;
+
     /** Il browser ha fermato le pagine per la marcia: serve alla riga verifica.guida. */
     void paused(boolean iframes) {
         lastPauseAt = System.currentTimeMillis();
@@ -386,7 +392,8 @@ final class DriveGuard implements LocationListener, ServiceConnection {
         return (bad ? "✗" : "✓") + " fonte della velocità: " + name(src) + viaName(src == AUTO ? via : -1)
                 + (src == NESSUNA ? " (da " + noneFor / 1000 + " s, video fermi)" : "")
                 + " · ultima pausa in marcia: " + when
-                + (p == 0 ? "" : " · iframe fermati " + (lastPauseIframes ? "sì" : "no"));
+                + (p == 0 ? "" : " · iframe fermati " + (lastPauseIframes ? "sì" : "no"))
+                + (uso == null ? "" : " · uso in marcia: " + uso);
     }
 
     private static String viaName(int v) {

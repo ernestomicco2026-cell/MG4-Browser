@@ -163,4 +163,27 @@
     <string name="tp_marks" formatted="false">Marken</string>
     <string name="tp_marks_sub" formatted="false">Marken und Logos von MG und SAIC gehören ihren Inhabern. MG4 Browser ist ein unabhängiges Projekt ohne Verbindung zu MG, SAIC, Google oder dem Chromium-Projekt.</string>
     <string name="license_unreadable" formatted="false">Der Lizenztext lässt sich nicht öffnen.</string>
+    <string name="drive_use" formatted="false">Browser während der Fahrt nutzen</string>
+    <string name="drive_use_sub" formatted="false">Standardmäßig aus. Wenn du sie einschaltest, bleibt die Seite während der Fahrt mit einem Hinweis oben nutzbar. Videos stoppen trotzdem.</string>
+    <string name="drive_use_old" formatted="false">Braucht die aktualisierte Web-Engine: Bis dahin bleibt die Seite während der Fahrt auch eingeschaltet angehalten.</string>
+    <string name="drive_use_q" formatted="false">Den Browser während der Fahrt zu nutzen, kann ablenken, und die Verkehrsregeln verbieten es dem Fahrer. Die Verantwortung liegt bei dir.</string>
+    <string name="drive_banner" formatted="false">Während der Fahrt: auf den Verkehr achten</string>
+    <string name="btn_activate" formatted="false">Aktivieren</string>
+    <string name="ok" formatted="false">OK</string>
+    <string name="officina_title" formatted="false">Werkstattmodus</string>
+    <string name="officina_sub" formatted="false">Für einige Tage keine automatischen Downloads, keine Neuigkeiten und kein automatisches Senden der Protokolle. Danach ist alles wieder wie vorher.</string>
+    <string name="officina_until_mine" formatted="true">Aktiv bis %1$s</string>
+    <string name="officina_end" formatted="false">Beenden</string>
+    <string name="officina_start" formatted="false">Werkstattmodus aktivieren</string>
+    <string name="officina_start_sub" formatted="true">Bis %1$s, danach endet er von selbst.</string>
+    <string name="officina_q" formatted="true">Werkstattmodus aktivieren? Bis %1$s lädt der Browser nichts von selbst herunter und zeigt keine Neuigkeiten. Danach ist alles wieder wie vorher.</string>
+    <string name="officina_store" formatted="false">Werkstattmodus von MG4 Store</string>
+    <string name="officina_store_sub" formatted="true">Im Store aktiviert bis %1$s: gilt auch für den Browser und wird im Store beendet.</string>
+    <string name="days_1" formatted="false">1 Tag</string>
+    <string name="days_3" formatted="false">3 Tage</string>
+    <string name="days_7" formatted="false">7 Tage</string>
+    <string name="novita_title" formatted="true">Neu in Version %1$s</string>
+    <string name="novita_035_1" formatted="false">Neue Option «Browser während der Fahrt nutzen» unter Video und Bildschirm: standardmäßig aus, mit Hinweis oben, wenn eingeschaltet. Videos stoppen während der Fahrt weiterhin.</string>
+    <string name="novita_035_2" formatted="false">Werkstattmodus unter System: 1, 3 oder 7 Tage keine automatischen Downloads. Der Browser folgt auch dem von MG4 Store.</string>
+    <string name="novita_035_3" formatted="false">Nach jedem Update fasst dieses Fenster die Neuigkeiten zusammen.</string>
 </resources>

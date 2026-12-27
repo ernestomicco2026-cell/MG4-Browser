@@ -115,6 +115,11 @@ final class LogSend {
         ONE.execute(() -> {   // il testo si prepara qui, non sul thread dell'interfaccia (legge il file)
             String path = path(c, why);
             byte[] data = fit(Diag.text(c, why, MAX_BYTES).getBytes(StandardCharsets.UTF_8));
+            if (Officina.attiva(c)) {   // 0.3.5: in officina gli invii automatici aspettano la fine (in coda)
+                enqueue(c, path, data);
+                Diag.line("log.invio", "via ponte · " + why + " · in coda (modalità officina)");
+                return;
+            }
             if (keyPaused() || !takeAutoSlot(c)) {
                 enqueue(c, path, data);
                 Diag.line("log.invio", "via ponte · " + why + " · in coda ("
@@ -153,7 +158,7 @@ final class LogSend {
     /** All'avvio: se c'e' una coda, ne manda UN file, solo se acceso e se sono passati 10 minuti dall'ultimo invio. */
     static void flushLater(Context ctx) {
         final Context c = ctx.getApplicationContext();
-        if (!autoEnabled(c) || !configured()) return;
+        if (!autoEnabled(c) || !configured() || Officina.attiva(c)) return;   // 0.3.5: in officina la coda aspetta
         File[] q = queueDir(c).listFiles();
         if (q == null || q.length == 0) return;
         ONE.execute(() -> {
