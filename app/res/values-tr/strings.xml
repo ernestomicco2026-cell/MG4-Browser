@@ -170,20 +170,21 @@
     <string name="drive_banner" formatted="false">Sürüş halinde: yola dikkat</string>
     <string name="btn_activate" formatted="false">Etkinleştir</string>
     <string name="ok" formatted="false">Tamam</string>
-    <string name="officina_title" formatted="false">Servis modu</string>
-    <string name="officina_sub" formatted="false">Birkaç gün boyunca otomatik indirme, yenilikler ve otomatik kayıt gönderimi yok. Süre bitince her şey eskisi gibi olur.</string>
-    <string name="officina_until_mine" formatted="true">%1$s tarihine kadar açık</string>
     <string name="officina_end" formatted="false">Bitir</string>
-    <string name="officina_start" formatted="false">Servis modunu aç</string>
-    <string name="officina_start_sub" formatted="true">%1$s tarihine kadar, sonra kendiliğinden biter.</string>
-    <string name="officina_q" formatted="true">Servis modu açılsın mı? %1$s tarihine kadar tarayıcı kendiliğinden bir şey indirmez ve yenilikleri göstermez. Süre bitince her şey eskisi gibi olur.</string>
-    <string name="officina_store" formatted="false">MG4 Store servis modu</string>
-    <string name="officina_store_sub" formatted="true">Store\'dan %1$s tarihine kadar açıldı: tarayıcı için de geçerlidir ve Store\'dan bitirilir.</string>
     <string name="days_1" formatted="false">1 gün</string>
     <string name="days_3" formatted="false">3 gün</string>
     <string name="days_7" formatted="false">7 gün</string>
     <string name="novita_title" formatted="true">%1$s sürümündeki yenilikler</string>
-    <string name="novita_035_1" formatted="false">Video ve ekran bölümünde yeni «Tarayıcıyı sürüş sırasında kullan» seçeneği: varsayılan olarak kapalı, açıkken üstte bir uyarı gösterir. Sürüş sırasında videolar yine durur.</string>
-    <string name="novita_035_2" formatted="false">Sistem bölümünde servis modu: 1, 3 veya 7 gün otomatik indirme yok. Tarayıcı MG4 Store\'unkini de izler.</string>
-    <string name="novita_035_3" formatted="false">Her güncellemeden sonra bu pencere yenilikleri özetler.</string>
+    <string name="officina_title" formatted="false">Servis modu (tüm MG4 uygulamaları)</string>
+    <string name="officina_sub" formatted="false">Orijinal MG uygulamalarını geri getirir, tüm MG4 uygulamalarının güncellemelerini ve uyarılarını durdurur.</string>
+    <string name="officina_until" formatted="true">%1$s, saat %2$s\'e kadar açık</string>
+    <string name="officina_preview" formatted="true">%1$s, saat %2$s\'e kadar</string>
+    <string name="officina_off" formatted="false">Kapalı</string>
+    <string name="officina_q" formatted="true">Servis modu tüm MG4 uygulamaları için %1$s, saat %2$s\'e kadar açılsın mı?\n\n• Orijinal MG uygulamaları geri gelir.\n• Güncelleme, yenilik penceresi veya uyarı olmaz.\n• Süre bitince ya da «Bitir» ile her şey eskisi gibi olur.</string>
+    <string name="officina_open_store" formatted="false">MG4 Store\'u aç</string>
+    <string name="officina_open_store_hint" formatted="false">Buradan değiştirilemez: MG4 Store\'u kullan.</string>
+    <string name="officina_engine_wait" formatted="false">Servis modu açık: web motoru mod bitince güncellenir.</string>
+    <string name="theme_launcher" formatted="false">Tema MG4 Launcher\'ı izler</string>
+    <string name="novita_036_1" formatted="false">Tüm MG4 uygulamaları için ortak servis modu, Sistem bölümünde: herhangi bir MG4 uygulamasından açılıp kapatılır.</string>
+    <string name="novita_036_2" formatted="false">MG4 Launcher ile tarayıcı, başlatıcıyla birlikte gündüz ve gece arasında geçiş yapar.</string>
 </resources>

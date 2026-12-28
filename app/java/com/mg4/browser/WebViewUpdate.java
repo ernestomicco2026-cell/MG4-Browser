@@ -110,6 +110,24 @@ final class WebViewUpdate {
         }
     }
 
+    /**
+     * 0.3.6: modalità officina comune accesa: nessun aggiornamento scaricato o installato. Il download si ferma prima del
+     * pezzo successivo (quelli finiti restano nella sessione) e riparte alla fine dell'officina.
+     */
+    static final class InOfficina extends Fail {
+        private static final long serialVersionUID = 1L;
+
+        InOfficina() {
+            super(-12, "modalità officina");
+        }
+    }
+
+    private static void fermoInOfficina(Context c, String dove) throws InOfficina {
+        if (!Officina.attiva(c)) return;
+        Diag.line("webview.aggiorna", "fermo: modalità officina (" + dove + ") · riprende alla fine");
+        throw new InOfficina();
+    }
+
     static boolean start() {
         return RUNNING.compareAndSet(false, true);
     }
@@ -156,6 +174,7 @@ final class WebViewUpdate {
     /** Scarica e installa. Gira su un thread in background; ritorna solo se l'installazione e' riuscita. */
     static void run(Context ctx, Listener l, boolean dataOk) throws Exception {
         Context c = ctx.getApplicationContext();
+        fermoInOfficina(c, "prima di cominciare");
         PackageInfo cur = current(c);
         Diag.line("webview.aggiorna", "inizio · attiva " + (cur == null ? "nessuna" : cur.packageName + " " + cur.versionName)
                 + " · obiettivo " + TARGET_NAME);
@@ -239,10 +258,14 @@ final class WebViewUpdate {
         } catch (NeedData nd) {
             esito = "fermo in attesa dell'ok per i dati · ";
             throw nd;
+        } catch (InOfficina io) {
+            esito = "fermo per la modalità officina · ";
+            throw io;
         } finally {
             Diag.line("verifica.webview", esito + conti.testo());
         }
 
+        fermoInOfficina(c, "prima di installare");
         Diag.line("webview.installa", "conferma dell'installazione");
         l.installing();
         // se il browser sta gia' navigando, Android lo chiude quando cambia il motore: al riavvio si scrive l'esito
@@ -262,6 +285,7 @@ final class WebViewUpdate {
                                       int done, long offset, long total, byte[] buf, Listener l, SharedPreferences sp)
             throws Exception {
         for (int i = done; i < parts.length(); i++) {
+            fermoInOfficina(c, "prima del pezzo " + (i + 1) + "/" + parts.length());
             JSONObject jp = parts.getJSONObject(i);
             Part part = new Part(jp.getString("file"), (i + 1) + "/" + parts.length(), offset, jp.getLong("dimensione"));
             String sha = jp.getString("sha256");

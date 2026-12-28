@@ -170,20 +170,21 @@
     <string name="drive_banner" formatted="false">En marcha: atención a la conducción</string>
     <string name="btn_activate" formatted="false">Activar</string>
     <string name="ok" formatted="false">OK</string>
-    <string name="officina_title" formatted="false">Modo taller</string>
-    <string name="officina_sub" formatted="false">Durante unos días: sin descargas automáticas, sin novedades y sin envío automático de registros. Al terminar, todo vuelve a ser como antes.</string>
-    <string name="officina_until_mine" formatted="true">Activo hasta el %1$s</string>
     <string name="officina_end" formatted="false">Terminar</string>
-    <string name="officina_start" formatted="false">Activar el modo taller</string>
-    <string name="officina_start_sub" formatted="true">Hasta el %1$s; después termina solo.</string>
-    <string name="officina_q" formatted="true">¿Activar el modo taller? Hasta el %1$s el navegador no descargará nada solo ni mostrará novedades. Al terminar, todo vuelve a ser como antes.</string>
-    <string name="officina_store" formatted="false">Modo taller de MG4 Store</string>
-    <string name="officina_store_sub" formatted="true">Activado desde la Store hasta el %1$s: también vale para el navegador y se termina desde la Store.</string>
     <string name="days_1" formatted="false">1 día</string>
     <string name="days_3" formatted="false">3 días</string>
     <string name="days_7" formatted="false">7 días</string>
     <string name="novita_title" formatted="true">Novedades de la versión %1$s</string>
-    <string name="novita_035_1" formatted="false">Nueva opción «Usar el navegador en marcha» en Vídeo y pantalla: apagada de serie, con un aviso arriba cuando está activada. Los vídeos en marcha siguen detenidos.</string>
-    <string name="novita_035_2" formatted="false">Modo taller en Sistema: sin descargas automáticas durante 1, 3 o 7 días. El navegador también sigue el de MG4 Store.</string>
-    <string name="novita_035_3" formatted="false">Tras cada actualización, esta ventana resume las novedades.</string>
+    <string name="officina_title" formatted="false">Modo taller (todas las apps MG4)</string>
+    <string name="officina_sub" formatted="false">Devuelve las apps originales de MG y detiene las actualizaciones y los avisos de todas las apps MG4.</string>
+    <string name="officina_until" formatted="true">Activo hasta el %1$s a las %2$s</string>
+    <string name="officina_preview" formatted="true">Hasta el %1$s a las %2$s</string>
+    <string name="officina_off" formatted="false">Apagado</string>
+    <string name="officina_q" formatted="true">¿Activar el modo taller en todas las apps MG4 hasta el %1$s a las %2$s?\n\n• Vuelven las apps originales de MG.\n• Sin actualizaciones, sin ventanas de novedades ni avisos.\n• Al terminar, o con «Terminar», todo vuelve a ser como antes.</string>
+    <string name="officina_open_store" formatted="false">Abrir MG4 Store</string>
+    <string name="officina_open_store_hint" formatted="false">No se puede cambiar desde aquí: usa MG4 Store.</string>
+    <string name="officina_engine_wait" formatted="false">Modo taller activo: el motor web se actualizará cuando termine.</string>
+    <string name="theme_launcher" formatted="false">El tema sigue a MG4 Launcher</string>
+    <string name="novita_036_1" formatted="false">Modo taller común a todas las apps MG4, en Sistema: se activa y desactiva desde cualquier app MG4.</string>
+    <string name="novita_036_2" formatted="false">Con MG4 Launcher, el navegador cambia entre día y noche junto con el launcher.</string>
 </resources>

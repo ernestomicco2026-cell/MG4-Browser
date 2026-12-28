@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright © 2026 ernestomicco2026-cell e gli autori dei contributi
 #
-# Prove senza Android (0.3.4-0.3.5): tentativi dei pezzi della WebView, regole in marcia/officina/novità, righe SPDX,
+# Prove senza Android (0.3.4-0.3.6): tentativi dei pezzi della WebView, regole in marcia/officina comune/tema/novità, righe SPDX,
 # nome e cognome, testi in 8 lingue.
 # Uso: tools/prove.sh   (serve Java 17+ e Python 3; esce con errore se una prova non passa)
 set -euo pipefail
@@ -14,9 +14,10 @@ echo "==> prova dei tentativi (Java puro, classe vera Tentativi.java)"
 javac -encoding UTF-8 -d "$OUT" "$ROOT/app/java/com/mg4/browser/Tentativi.java" "$ROOT/tools/prove/TentativiProva.java"
 java -Dstdout.encoding=UTF-8 -cp "$OUT" com.mg4.browser.TentativiProva
 
-echo "==> regole della 0.3.5: in marcia, officina, novità (Java puro; android.jar solo per caricare Officina)"
+echo "==> regole: in marcia, officina comune, tema dal launcher, novità (Java puro; android.jar solo per caricare le classi)"
 javac -encoding UTF-8 -d "$OUT" -cp "$ROOT/tools/android.jar" "$ROOT/app/java/com/mg4/browser/RegolaMarcia.java" \
   "$ROOT/app/java/com/mg4/browser/Officina.java" "$ROOT/app/java/com/mg4/browser/Novita.java" \
+  "$ROOT/app/java/com/mg4/browser/Theme.java" \
   "$ROOT/tools/prove/finti/Diag.java" "$ROOT/tools/prove/RegoleProva.java" 2>&1 | grep -v 'Picked up' || true
 java -Dstdout.encoding=UTF-8 -cp "$OUT:$ROOT/tools/android.jar" com.mg4.browser.RegoleProva
 

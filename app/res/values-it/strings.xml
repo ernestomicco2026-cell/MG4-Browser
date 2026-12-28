@@ -170,20 +170,21 @@
     <string name="drive_banner" formatted="false">In marcia: attenzione alla guida</string>
     <string name="btn_activate" formatted="false">Attiva</string>
     <string name="ok" formatted="false">OK</string>
-    <string name="officina_title" formatted="false">Modalità officina</string>
-    <string name="officina_sub" formatted="false">Per qualche giorno niente download automatici, novità e invio automatico dei log. Alla scadenza torna tutto come prima.</string>
-    <string name="officina_until_mine" formatted="true">Attiva fino al %1$s</string>
     <string name="officina_end" formatted="false">Termina</string>
-    <string name="officina_start" formatted="false">Attiva la modalità officina</string>
-    <string name="officina_start_sub" formatted="true">Fino al %1$s, poi finisce da sola.</string>
-    <string name="officina_q" formatted="true">Attivare la modalità officina? Fino al %1$s il browser non scaricherà niente da solo e non mostrerà le novità. Alla scadenza torna tutto come prima.</string>
-    <string name="officina_store" formatted="false">Modalità officina di MG4 Store</string>
-    <string name="officina_store_sub" formatted="true">Attiva dallo Store fino al %1$s: vale anche per il browser e si termina dallo Store.</string>
     <string name="days_1" formatted="false">1 giorno</string>
     <string name="days_3" formatted="false">3 giorni</string>
     <string name="days_7" formatted="false">7 giorni</string>
     <string name="novita_title" formatted="true">Novità della versione %1$s</string>
-    <string name="novita_035_1" formatted="false">Nuova voce «Usa il browser in marcia» in Video e schermo: spenta di serie, con un avviso in alto quando è accesa. I video in marcia restano fermi.</string>
-    <string name="novita_035_2" formatted="false">Modalità officina in Sistema: per 1, 3 o 7 giorni niente download automatici. Il browser segue anche quella di MG4 Store.</string>
-    <string name="novita_035_3" formatted="false">Dopo ogni aggiornamento questa finestra riassume le novità.</string>
+    <string name="officina_title" formatted="false">Modalità officina (tutte le app MG4)</string>
+    <string name="officina_sub" formatted="false">Ridà le app originali MG e ferma aggiornamenti e avvisi di tutte le app MG4.</string>
+    <string name="officina_until" formatted="true">Attiva fino al %1$s alle %2$s</string>
+    <string name="officina_preview" formatted="true">Fino al %1$s alle %2$s</string>
+    <string name="officina_off" formatted="false">Spenta</string>
+    <string name="officina_q" formatted="true">Attivare la modalità officina per tutte le app MG4 fino al %1$s alle %2$s?\n\n• Tornano le app originali MG.\n• Nessun aggiornamento, nessuna finestra di novità o avviso.\n• Alla scadenza, o con «Termina», tutto torna com\'era.</string>
+    <string name="officina_open_store" formatted="false">Apri MG4 Store</string>
+    <string name="officina_open_store_hint" formatted="false">Da qui non si può cambiare: usa MG4 Store.</string>
+    <string name="officina_engine_wait" formatted="false">Modalità officina attiva: il motore web si aggiorna quando finisce.</string>
+    <string name="theme_launcher" formatted="false">Il tema segue MG4 Launcher</string>
+    <string name="novita_036_1" formatted="false">Modalità officina comune a tutte le app MG4, in Sistema: si accende e si spegne da qualunque app MG4.</string>
+    <string name="novita_036_2" formatted="false">Con MG4 Launcher il browser passa da giorno a notte insieme al launcher.</string>
 </resources>

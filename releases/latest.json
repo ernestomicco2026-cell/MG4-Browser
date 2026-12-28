@@ -1,7 +1,7 @@
 {
-  "version": "0.3.5",
-  "apk": "releases/MG4Browser-0.3.5.apk",
-  "size": 351805,
-  "sha256": "3f769ee00272579c52b10a8c3de0667174ad6673fbdb53ec0e4f59421647ef9a",
-  "notes": "Voce «Usa il browser in marcia», spenta di serie e con avviso (i video in marcia restano fermi), modalità officina e finestra delle novità."
+  "version": "0.3.6",
+  "apk": "releases/MG4Browser-0.3.6.apk",
+  "size": 355901,
+  "sha256": "8e2465887f9037c69880d0330b36b32598a464316fff3c8c8baacd2aa9015cb3",
+  "notes": "Officina comune a tutte le app MG4 e tema giorno/notte che segue MG4 Launcher."
 }

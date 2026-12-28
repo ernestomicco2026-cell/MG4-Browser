@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-<a href="releases/MG4Browser-0.3.5.apk"><img alt="Scarica / Download 0.3.5" src="https://img.shields.io/badge/Scarica%20%2F%20Download-0.3.5-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
+<a href="releases/MG4Browser-0.3.6.apk"><img alt="Scarica / Download 0.3.6" src="https://img.shields.io/badge/Scarica%20%2F%20Download-0.3.6-2ea44f?style=for-the-badge&logo=android&logoColor=white"></a>
 <a href="https://paypal.me/ErnestoMicco?locale.x=it_IT&country.x=IT"><img alt="Sostieni il progetto con PayPal · Support the project with PayPal" src="https://img.shields.io/badge/Sostieni%20%2F%20Support-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white"></a>
 </p>
 
@@ -55,14 +55,14 @@
 <tr>
 <td width="50%" valign="top"><img src="screenshots/conferma-marcia-0.3.5-notte.png" alt="Avviso prima di accendere la voce" width="100%"><br>
 <sub><b>Avviso</b> prima di accendere la voce, Annulla di serie · <i><b>Notice</b> before turning the option on, Cancel by default</i></sub></td>
-<td width="50%" valign="top"><img src="screenshots/officina-0.3.5-giorno.png" alt="Modalità officina" width="100%"><br>
-<sub><b>Modalità officina</b> per 1, 3 o 7 giorni · <i><b>Service mode</b> for 1, 3 or 7 days</i></sub></td>
+<td width="50%" valign="top"><img src="screenshots/officina-0.3.6-giorno.png" alt="Modalità officina comune" width="100%"><br>
+<sub><b>Modalità officina</b> comune a tutte le app MG4 · <i><b>Service mode</b> shared by all MG4 apps</i></sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="screenshots/novita-0.3.5-notte.png" alt="Novità dopo un aggiornamento" width="100%"><br>
+<td width="50%" valign="top"><img src="screenshots/novita-0.3.6-notte.png" alt="Novità dopo un aggiornamento" width="100%"><br>
 <sub><b>Novità</b> dopo un aggiornamento · <i><b>What's new</b> after an update</i></sub></td>
-<td width="50%" valign="top"><img src="screenshots/licenza-0.3.5-giorno.png" alt="Licenza" width="100%"><br>
-<sub><b>Licenza</b> e parti di terzi, leggibili senza internet · <i><b>Licence</b> and third-party components, readable offline</i></sub></td>
+<td width="50%" valign="top"><img src="screenshots/aspetto-0.3.6-giorno.png" alt="Il tema segue MG4 Launcher" width="100%"><br>
+<sub><b>Tema</b> che segue MG4 Launcher · <i><b>Theme</b> following MG4 Launcher</i></sub></td>
 </tr>
 </table>
 
@@ -94,10 +94,10 @@
 - **Usa il browser in marcia** (Video e schermo), **spenta di serie**: accendendola compare un avviso da confermare.
   In marcia la pagina resta usabile con l'avviso «In marcia: attenzione alla guida» in alto; i video restano fermi.
   Serve il motore web aggiornato.
-- **Modalità officina** (Sistema): per 1, 3 o 7 giorni niente download automatici, novità e invio automatico dei log.
-  Segue anche quella di MG4 Store.
-- **Tema giorno/notte** come il launcher, **pagine scure di notte**, **8 lingue**, impostazioni in sei sezioni come
-  tutte le app MG4.
+- **Modalità officina** comune a tutte le app MG4 (Sistema): per 1, 3 o 7 giorni ridà le app originali MG e ferma
+  aggiornamenti e avvisi di tutte le app MG4. Si accende e si spegne da qualunque app MG4 o da MG4 Store.
+- **Tema giorno/notte**: con MG4 Launcher cambia insieme al launcher; senza, si sceglie nelle impostazioni.
+  **Pagine scure di notte**, **8 lingue**, impostazioni in sei sezioni come tutte le app MG4.
 
 ### Il motore web
 Sulla MG4 le pagine web le disegna **Android System WebView 66**, del 2018: molti siti oggi non funzionano più.
@@ -113,8 +113,8 @@ Al primo avvio MG4 Browser installa la **versione 138**, la più recente per And
 ### Installazione
 1. **Da MG4 Store** (consigliato): apri lo [Store](https://github.com/ernestomicco2026-cell/store), cerca MG4 Browser e
    tocca **Installa**. Se usi MG4 Launcher, lo Store è già sull'auto.
-2. **Con una chiavetta USB**: copia `MG4Browser-0.3.5.apk` sulla chiavetta e aprilo dal gestore file dell'auto.
-3. **Con adb**: `adb install -r -f MG4Browser-0.3.5.apk`
+2. **Con una chiavetta USB**: copia `MG4Browser-0.3.6.apk` sulla chiavetta e aprilo dal gestore file dell'auto.
+3. **Con adb**: `adb install -r -f MG4Browser-0.3.6.apk`
 
 ### Aggiornamenti
 MG4 Browser si scarica e si aggiorna da **MG4 Store**: in Wi-Fi gli aggiornamenti arrivano da soli, con i dati
@@ -141,12 +141,15 @@ importo minimo**. Anche solo **2 €** sono un aiuto prezioso per sviluppare e p
 
 ### Versioni
 
-#### 0.3.5
+#### 0.3.6
 **Novità**
-- Nuova voce **Usa il browser in marcia** in Video e schermo, spenta di serie: con un avviso da confermare, in marcia la
-  pagina resta usabile con un avviso in alto. I video in marcia restano fermi.
-- **Modalità officina** in Sistema (1, 3 o 7 giorni), anche insieme a quella di MG4 Store.
-- Finestra delle **novità** dopo un aggiornamento.
+- **Modalità officina comune** a tutte le app MG4, in Sistema: si accende e si spegne da qualunque app MG4. In officina
+  il browser non aggiorna il motore web e non mostra finestre. Al posto della vecchia officina del browser.
+- **Tema dal launcher**: con MG4 Launcher il browser passa da giorno a notte insieme al launcher; in Aspetto e lingua
+  c'è la riga «Il tema segue MG4 Launcher». Le pagine web non cambiano.
+
+**Correzioni**
+- Il banner «In marcia» e il velo «Auto in movimento» restano visibili anche dopo un cambio di tema o di lingua.
 
 Versioni precedenti: [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -164,10 +167,10 @@ Versioni precedenti: [`CHANGELOG.md`](CHANGELOG.md).
 - **Use the browser while driving** (Video and screen), **off by default**: turning it on shows a notice to confirm.
   While driving the page stays usable with the «Driving: keep your attention on the road» notice at the top; videos
   still stop. It needs the updated web engine.
-- **Service mode** (System): for 1, 3 or 7 days no automatic downloads, no what's new window and no automatic log
-  sending. It also follows MG4 Store's one.
-- **Day/night theme** like the launcher, **dark pages at night**, **8 languages**, settings in six sections like every
-  MG4 app.
+- **Service mode** shared by all MG4 apps (System): for 1, 3 or 7 days it brings back the original MG apps and stops
+  updates and notices in all MG4 apps. It can be turned on and off from any MG4 app or from MG4 Store.
+- **Day/night theme**: with MG4 Launcher it switches together with the launcher; without it, you choose it in the
+  settings. **Dark pages at night**, **8 languages**, settings in six sections like every MG4 app.
 
 ### The web engine
 On the MG4 web pages are drawn by **Android System WebView 66**, from 2018: many websites no longer work with it.
@@ -183,8 +186,8 @@ On first launch MG4 Browser installs **version 138**, the newest one for Android
 ### Installation
 1. **From MG4 Store** (recommended): open the [Store](https://github.com/ernestomicco2026-cell/store), find MG4 Browser
    and tap **Install**. If you use MG4 Launcher, the Store is already in your car.
-2. **With a USB stick**: copy `MG4Browser-0.3.5.apk` to the stick and open it from the car's file manager.
-3. **With adb**: `adb install -r -f MG4Browser-0.3.5.apk`
+2. **With a USB stick**: copy `MG4Browser-0.3.6.apk` to the stick and open it from the car's file manager.
+3. **With adb**: `adb install -r -f MG4Browser-0.3.6.apk`
 
 ### Updates
 MG4 Browser is downloaded and updated from **MG4 Store**: on Wi-Fi updates arrive by themselves, on the car's data the
@@ -211,12 +214,15 @@ and there is **no minimum amount**. Even just **€2** is a precious help to dev
 
 ### Changelog
 
-#### 0.3.5
+#### 0.3.6
 **New**
-- New **Use the browser while driving** option in Video and screen, off by default: after a notice to confirm, while
-  driving the page stays usable with a notice at the top. Videos still stop while driving.
-- **Service mode** in System (1, 3 or 7 days), also together with MG4 Store's one.
-- **What's new** window after an update.
+- **Service mode shared by all MG4 apps**, in System: it can be turned on and off from any MG4 app. In service mode the
+  browser does not update the web engine and shows no windows. It replaces the browser's old service mode.
+- **Theme from the launcher**: with MG4 Launcher the browser switches between day and night together with the
+  launcher; Appearance and language shows «The theme follows MG4 Launcher». Web pages do not change.
+
+**Fixes**
+- The «Driving» banner and the «Car in motion» veil stay visible after a theme or language change.
 
 Earlier versions: [`CHANGELOG.md`](CHANGELOG.md).
 

@@ -134,10 +134,16 @@ public class BrowserActivity extends Activity {
     /** 0.3.5: banner «In marcia: attenzione alla guida» (voce «Usa il browser in marcia» accesa). */
     private LinearLayout driveBanner;
     private String lastMarcia;
-    /** 0.3.5: modalità officina (sua o comune dello Store). */
+    /** 0.3.6: modalità officina comune a tutte le app MG4 (Settings.Global mg4_officina_fino). */
     private boolean officinaOn;
     private android.database.ContentObserver officinaObs;
     private int officinaDays = 3;
+    /** 0.3.6: tema dal launcher (Settings.Global mg4_tema), seguito dal vivo. */
+    private android.database.ContentObserver themeObs;
+    /** Ora (elapsedRealtime) dell'ultimo cambio della chiave mg4_tema, per il log "ms dopo il cambio". */
+    private long themeKeyAt;
+    /** Il tema nuovo aspetta la fine di un video a schermo intero o di un pannello con campi da scrivere. */
+    private boolean themePending;
     private static final int[] OFFICINA_DAYS = {1, 3, 7};
     static final String PREF_DRIVE_USE = "drive_use";
     private boolean webReady;
@@ -190,9 +196,13 @@ public class BrowserActivity extends Activity {
         drive = new DriveGuard(this, this::onMoving);
         if (prefs.contains("drive_pause")) prefs.edit().remove("drive_pause").apply();   // 0.3.3: la regola non si spegne piu'
         t = Theme.resolve(this, prefs);
+        themeObs = observeThemeKey();
+        checkTheme();
+        Officina.passaggio(this);   // 0.3.6: la vecchia officina del browser passa a quella comune
         officinaOn = Officina.attiva(this);
         officinaObs = Officina.osserva(this, this::onOfficinaChange);
         checkOfficina();
+        Officina.registraStato(this);
         scheduleOfficinaEnd();
 
         netType = Rete.now(this);
@@ -200,8 +210,8 @@ public class BrowserActivity extends Activity {
         boolean needed = WebViewUpdate.needed(this);
         boolean now = prefs.getBoolean("setup_now", false);
         prefs.edit().remove("setup_now").apply();
-        if (needed && !now && officinaOn) {   // 0.3.5: in officina il motore web non si scarica da solo
-            Diag.line("officina", "motore web non scaricato da solo (si può aggiornare da Impostazioni → Motore web)");
+        if (needed && officinaOn) {   // 0.3.6: in officina il motore web non si aggiorna (riprende alla fine)
+            Diag.line("officina", "motore web non aggiornato: modalità officina · riprende alla fine");
             startBrowser(getIntent());
         } else if (needed && (now || !prefs.getBoolean("setup_later", false))) {
             // schermata del motore web: in Wi-Fi il download parte da solo, con i dati si chiede (dopo aver letto
@@ -302,36 +312,153 @@ public class BrowserActivity extends Activity {
         super.onResume();
         foreground = true;
         goFullscreen();
+        applyTheme("ritorno al browser");
         if (!webReady) return;
-        Theme now = Theme.resolve(this, prefs);
-        if (now.day != t.day && customView == null) {
-            t = now;
-            build();
-            for (Tab x : tabs) applyDark(x);
-        }
         drive.start();
         guardOn = drive.moving();
         applyGuard(false);
         main.removeCallbacks(themeCheck);
         main.postDelayed(themeCheck, 60_000);
-        onOfficinaChange();   // la sua officina puo' essere scaduta mentre il browser era chiuso
+        onOfficinaChange();   // l'officina puo' essere finita (o cambiata) mentre il browser era chiuso
         main.postDelayed(() -> maybeNovita("ritorno al browser"), 1500);
     }
 
-    /** Il launcher cambia giorno/notte da solo: si ricontrolla ogni minuto mentre il browser e' aperto. */
+    /**
+     * Senza la chiave del launcher (launcher vecchi, Automatico) il sistema e l'ora cambiano giorno/notte senza avvisare:
+     * si ricontrolla ogni minuto mentre il browser e' aperto. Con mg4_tema ci pensa l'osservatore, subito.
+     */
     private final Runnable themeCheck = new Runnable() {
         @Override
         public void run() {
             if (!webReady || isFinishing()) return;
-            Theme now = Theme.resolve(BrowserActivity.this, prefs);
-            if (now.day != t.day && customView == null && sheet.getVisibility() != View.VISIBLE && !settingsOpen() && !address.hasFocus()) {
-                t = now;
-                build();
-                for (Tab x : tabs) applyDark(x);
-            }
+            applyTheme("controllo di ogni minuto");
             main.postDelayed(this, 60_000);
         }
     };
+
+    // ---------------------------------------------------------------- 0.3.6: tema dal launcher
+
+    /** Applica il tema poco dopo il cambio della chiave (i launcher scrivono una volta sola: basta un attimo). */
+    private final Runnable themeApply = () -> applyTheme("chiave mg4_tema");
+
+    /** Segue dal vivo Settings.Global mg4_tema (MG4 Launcher la scrive a ogni cambio di giorno/notte). */
+    private android.database.ContentObserver observeThemeKey() {
+        try {
+            android.database.ContentObserver o = new android.database.ContentObserver(main) {
+                @Override
+                public void onChange(boolean self) {
+                    themeKeyAt = android.os.SystemClock.elapsedRealtime();
+                    main.removeCallbacks(themeApply);
+                    main.postDelayed(themeApply, 50);
+                }
+            };
+            getContentResolver().registerContentObserver(android.provider.Settings.Global.getUriFor(Theme.KEY_LAUNCHER), false, o);
+            return o;
+        } catch (Throwable e) {
+            Diag.line("tema", "chiave mg4_tema non seguita (" + e.getClass().getSimpleName() + ")");
+            return null;
+        }
+    }
+
+    /** Riga verifica.tema all'avvio: valore della chiave, uiMode del sistema, tema in uso, fonte, osservatore. */
+    private void checkTheme() {
+        String key = Theme.launcherKey(this);
+        int ui = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        int sys = Theme.systemNight(this);
+        Diag.line("verifica.tema", (themeObs != null ? "✓ " : "✗ ")
+                + "mg4_tema=" + (key == null ? "assente" : key.isEmpty() ? "vuota" : key)
+                + " · uiMode del sistema " + (ui == Configuration.UI_MODE_NIGHT_YES ? "notte" : ui == Configuration.UI_MODE_NIGHT_NO ? "giorno" : "non detto")
+                + " · tema del sistema " + (sys == 1 ? "notte" : sys == 0 ? "giorno" : "non detto (ora del giorno)")
+                + " · tema in uso " + (t.day ? "giorno" : "notte") + " · fonte " + t.fonte
+                + " · scelta del browser " + prefs.getString("theme", Theme.AUTO)
+                + (Theme.FONTE_LAUNCHER.equals(t.fonte) ? " (salvata, nascosta)" : "")
+                + " · osservatore " + (themeObs != null ? "registrato" : "NON registrato"));
+    }
+
+    /**
+     * Cambia il tema dal vivo, senza riaprirsi e senza lampi: si ridisegna tutto nello stesso fotogramma tenendo quello
+     * che era aperto (impostazioni con lo scorrimento, pannello, domanda, novità, testo nella barra, licenza). Aspetta
+     * solo la fine di un video a schermo intero (fondo nero fisso) o di un pannello con campi da scrivere. Le pagine web
+     * non si toccano (resta solo la voce «pagine scure» com'era).
+     */
+    private void applyTheme(String why) {
+        Theme now = Theme.resolve(this, prefs);
+        boolean dayChanged = now.day != t.day, sourceChanged = !now.fonte.equals(t.fonte);
+        if (!dayChanged) {
+            themePending = false;
+            if (sourceChanged) {
+                t = now;
+                logTheme(why);
+                if (settingsOpen()) refreshSettings();   // compare o sparisce la riga «Il tema segue MG4 Launcher»
+            } else {
+                themeKeyAt = 0;   // chiave riscritta con lo stesso valore: niente da fare
+            }
+            return;
+        }
+        if (!webReady) {   // schermata del motore web
+            t = now;
+            if (setupVisible()) rethemeSetup();
+            logTheme(why);
+            return;
+        }
+        if (customView != null || (sheet.getVisibility() == View.VISIBLE && sheetReopen == null)) {
+            if (!themePending) Diag.line("tema", "cambio rimandato: " + (customView != null ? "video a schermo intero" : "pannello con campi aperti"));
+            themePending = true;
+            return;
+        }
+        themePending = false;
+        // quello che e' aperto adesso
+        Runnable reopen = sheet.getVisibility() == View.VISIBLE ? sheetReopen : null;
+        boolean novita = novitaView != null && novitaView.getParent() != null;
+        Runnable redo = openConfirmRedo;
+        boolean typing = address != null && address.hasFocus();
+        String typed = typing ? address.getText().toString() : null;
+        int selA = typing ? address.getSelectionStart() : 0, selB = typing ? address.getSelectionEnd() : 0;
+        int scrollY = settingsOpen() && settingsScroll != null ? settingsScroll.getScrollY() : -1;
+
+        t = now;
+        build();   // impostazioni e licenza si riaprono da sole
+        for (Tab x : tabs) applyDark(x);
+        if (reopen != null) reopen.run();
+        if (novita && novitaItems != null) showNovita(novitaVersion, novitaItems);
+        if (redo != null) redo.run();
+        if (scrollY >= 0 && settingsScroll != null) {
+            final int y = scrollY;
+            settingsScroll.post(() -> settingsScroll.scrollTo(0, y));
+        }
+        if (typing) {
+            address.requestFocus();
+            address.setText(typed);
+            address.setSelection(Math.min(selA, typed.length()), Math.min(selB, typed.length()));
+        }
+        logTheme(why);
+    }
+
+    /** Log "tema.cambio" solo quando cambia (tema o fonte), con i ms dal cambio della chiave del launcher. */
+    private void logTheme(String why) {
+        String dopo = themeKeyAt > 0 ? (android.os.SystemClock.elapsedRealtime() - themeKeyAt) + " ms dopo il cambio della chiave" : why;
+        themeKeyAt = 0;
+        Diag.line("tema.cambio", (t.day ? "giorno" : "notte") + " · fonte " + t.fonte + " · " + dopo);
+    }
+
+    /** Schermata del motore web ridisegnata col tema nuovo, con lo stesso stato (testi, barra, tasti). */
+    private void rethemeSetup() {
+        CharSequence body = setupBody.getText(), status = setupStatus.getText(), go = setupGo.getText(), later = setupLater.getText();
+        int prog = setupBar.getProgress(), vBar = setupBar.getVisibility(), vGo = setupGo.getVisibility(),
+                vLater = setupLater.getVisibility(), vBrowse = setupBrowse.getVisibility();
+        boolean asking = setupAsking;
+        showSetup();
+        setupBody.setText(body);
+        setupStatus.setText(status);
+        setupGo.setText(go);
+        setupLater.setText(later);
+        setupBar.setProgress(prog);
+        setupBar.setVisibility(vBar);
+        setupGo.setVisibility(vGo);
+        setupLater.setVisibility(vLater);
+        setupBrowse.setVisibility(vBrowse);
+        setupAsking = asking;
+    }
 
     @Override
     protected void onPause() {
@@ -349,7 +476,9 @@ public class BrowserActivity extends Activity {
         super.onDestroy();
         drive.destroy();
         Officina.smetti(this, officinaObs);
+        Officina.smetti(this, themeObs);
         main.removeCallbacks(officinaTick);
+        main.removeCallbacks(themeApply);
         if (recognizer != null) recognizer.destroy();
         for (Tab x : tabs) if (x.web != null) x.web.destroy();
         net.shutdown();   // senza interrompere: un aggiornamento del motore in corso deve poter finire
@@ -374,12 +503,13 @@ public class BrowserActivity extends Activity {
         super.onConfigurationChanged(c);
         String before = L.s(R.string.address_hint);
         L.init(this, prefs.getString("lang", L.AUTO));
-        if (!webReady) return;
         boolean langChanged = !before.equals(L.s(R.string.address_hint));
-        Theme now = Theme.resolve(this, prefs);
-        if (now.day == t.day && !langChanged) return;
-        if (customView != null || sheet.getVisibility() == View.VISIBLE || settingsOpen() || address.hasFocus()) return;   // ci pensa themeCheck
-        t = now;
+        if (!langChanged || !webReady) {
+            applyTheme("cambio di configurazione (uiMode)");
+            return;
+        }
+        if (customView != null || sheet.getVisibility() == View.VISIBLE || settingsOpen() || address.hasFocus()) return;
+        t = Theme.resolve(this, prefs);
         build();
         for (Tab x : tabs) applyDark(x);
     }
@@ -597,6 +727,11 @@ public class BrowserActivity extends Activity {
      */
     private void beginUpdate(boolean dataOk, String why) {
         if (WebViewUpdate.running()) return;
+        if (Officina.attiva(this)) {   // 0.3.6: in officina nessun aggiornamento, nemmeno con l'ok
+            Diag.line("webview.aggiorna", "non partito: modalità officina (" + why + ") · riprende alla fine");
+            if (setupVisible()) setupFailed(L.s(R.string.officina_engine_wait));
+            return;
+        }
         if (dataOk) dataRefused = false;
         setupProgress();
         final int type = netType;
@@ -612,6 +747,7 @@ public class BrowserActivity extends Activity {
         net.execute(() -> {
             String err = null;
             long needMb = -1;
+            boolean inOfficina = false;
             if (!WebViewUpdate.start()) {   // un download e' gia' in corso: continua quello
                 main.post(() -> getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
                 return;
@@ -620,6 +756,8 @@ public class BrowserActivity extends Activity {
                 WebViewUpdate.run(this, updateListener(), dataOk);
             } catch (WebViewUpdate.NeedData nd) {
                 needMb = Math.max(1, nd.bytes / 1_000_000);   // MB come nello Store (243 MB)
+            } catch (WebViewUpdate.InOfficina io) {
+                inOfficina = true;   // non e' un errore: riprende alla fine dell'officina
             } catch (WebViewUpdate.Fail f) {
                 err = f.code == 0 ? L.s(R.string.err_offline)
                         : f.code == 403 ? L.s(R.string.err_not_car)
@@ -634,6 +772,7 @@ public class BrowserActivity extends Activity {
             }
             final String fe = err;
             final long mb = needMb;
+            final boolean fermo = inOfficina;
             if (fe != null) {
                 Diag.line("webview.aggiorna", "NON riuscito");
                 LogSend.auto(this, LogSend.WEBVIEW);
@@ -641,7 +780,13 @@ public class BrowserActivity extends Activity {
             main.post(() -> {
                 getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 updState = null;
+                if (fermo) {   // 0.3.6: officina accesa durante il download, niente finestre
+                    if (webReady) cancelRelaunch();
+                    else if (setupVisible()) setupFailed(L.s(R.string.officina_engine_wait));
+                    return;
+                }
                 if (mb > 0) {
+                    if (Officina.attiva(this)) return;   // niente domanda in officina
                     askData(mb);
                     return;
                 }
@@ -820,6 +965,7 @@ public class BrowserActivity extends Activity {
         goFullscreen();
         // ricostruzione: se la scheda mostrava la pagina iniziale, deve restare li' (non tornare al sito aperto prima)
         final boolean wasHome = home != null && home.getVisibility() == View.VISIBLE;
+        final boolean rebuilt = content != null;
         if (content != null) {   // ricostruzione (tema o lingua): le WebView restano, si spostano nel nuovo contenitore
             for (Tab x : tabs) if (x.web != null && x.web.getParent() != null) ((ViewGroup) x.web.getParent()).removeView(x.web);
             if (customView != null) exitFullscreen();
@@ -1002,6 +1148,13 @@ public class BrowserActivity extends Activity {
             licenseView = null;
             showLicenseText(a, ti);
         }
+        // 0.3.6: banner di rischio e velo della marcia nascono nascosti: dopo un ridisegno (tema, lingua) si rimettono
+        // subito come prima, senza aspettare il prossimo cambio di velocita'
+        updateVeil();
+        updateDriveBanner(marcia());
+        if (rebuilt) Diag.line("verifica.marcia", "dopo il ridisegno: banner " + (driveBanner.getVisibility() == View.VISIBLE ? "visibile" : "nascosto")
+                + " · velo " + (veil.getVisibility() == View.VISIBLE ? "visibile" : "nascosto")
+                + " · " + (guardOn ? "in marcia" : "auto ferma") + " · voce " + (driveUse() ? "accesa" : "spenta"));
     }
 
     private TextView button(String label, boolean primary) {
@@ -1812,7 +1965,35 @@ public class BrowserActivity extends Activity {
         }
         d.show();
         if (w != null) w.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+        // 0.3.6: se il tema cambia mentre la domanda e' aperta, si ridisegna uguale coi colori nuovi (stessa risposta)
+        openConfirm = d;
+        openConfirmRedo = () -> {
+            done[0] = true;   // la vecchia non risponde
+            d.dismiss();
+            Dialog nd = confirm(msg, yes, no, danger, noDefault, a);
+            if (dataDialog == d) dataDialog = nd;
+        };
+        d.setOnDismissListener(x -> {
+            if (openConfirm == d) {
+                openConfirm = null;
+                openConfirmRedo = null;
+            }
+        });
         return d;
+    }
+
+    private Dialog openConfirm;
+    private Runnable openConfirmRedo;
+
+    /** Chiude una domanda senza risposta (es. la domanda dei dati quando si accende l'officina). */
+    private void closeConfirmQuietly(Dialog d) {
+        if (d == null) return;
+        if (openConfirm == d) {
+            openConfirm = null;
+            openConfirmRedo = null;
+        }
+        d.setOnCancelListener(null);
+        d.dismiss();
     }
 
     private void exitFullscreen() {
@@ -1823,6 +2004,7 @@ public class BrowserActivity extends Activity {
         if (customCallback != null) customCallback.onCustomViewHidden();
         customCallback = null;
         goFullscreen();
+        if (themePending) main.post(() -> applyTheme("fine del video a schermo intero"));
     }
 
     @Override
@@ -2144,7 +2326,11 @@ public class BrowserActivity extends Activity {
 
     // ---------------------------------------------------------------- pannelli laterali
 
+    /** Riapre il pannello aperto col tema nuovo; null = pannello con campi da scrivere (il tema aspetta la chiusura). */
+    private Runnable sheetReopen;
+
     private void openSheet(String title, Runnable onBack) {
+        sheetReopen = null;
         sheet.removeAllViews();
         LinearLayout panel = Ui.column(this);
         panel.setBackground(Ui.round(t.panel, 0));
@@ -2175,7 +2361,9 @@ public class BrowserActivity extends Activity {
     private void closeSheet() {
         sheet.setVisibility(View.GONE);
         sheet.removeAllViews();
+        sheetReopen = null;
         goFullscreen();
+        if (themePending) main.post(() -> applyTheme("pannello chiuso"));
     }
 
     /** Riga di elenco: icona, titolo, sottotitolo, a destra un elemento facoltativo (interruttore, testo, X). */
@@ -2242,6 +2430,7 @@ public class BrowserActivity extends Activity {
 
     private void showMenu() {
         openSheet(L.s(R.string.menu), null);
+        sheetReopen = this::showMenu;
         action(R.drawable.ic_plus, L.s(R.string.new_tab), null, () -> {
             closeSheet();
             newTab(null, null);
@@ -2262,6 +2451,7 @@ public class BrowserActivity extends Activity {
 
     private void showTabs() {
         openSheet(L.f(R.string.tabs_title, tabs.size()), null);
+        sheetReopen = this::showTabs;
         action(R.drawable.ic_plus, L.s(R.string.new_tab), null, () -> {
             closeSheet();
             newTab(null, null);
@@ -2288,6 +2478,7 @@ public class BrowserActivity extends Activity {
 
     private void showBookmarks() {
         openSheet(L.s(R.string.bookmarks), this::showMenu);
+        sheetReopen = this::showBookmarks;
         if (data.bookmarks.isEmpty()) sheetBody.addView(note(L.s(R.string.no_bookmarks)));
         for (final Data.Entry e : new ArrayList<>(data.bookmarks)) {
             ImageView del = Ui.iconButton(this, R.drawable.ic_trash, t, null);
@@ -2306,6 +2497,7 @@ public class BrowserActivity extends Activity {
 
     private void showHistory() {
         openSheet(L.s(R.string.history), this::showMenu);
+        sheetReopen = this::showHistory;
         if (data.history.isEmpty()) sheetBody.addView(note(L.s(R.string.no_history)));
         else action(R.drawable.ic_trash, L.s(R.string.clear_history), null, () -> {
             data.clearHistory();
@@ -2721,6 +2913,8 @@ public class BrowserActivity extends Activity {
         if (WebViewUpdate.running()) {   // download in corso mentre si naviga: niente pulsante (riavvierebbe l'app)
             String st = updState;
             infoItem(g, L.s(R.string.engine_state), st != null ? st : L.s(R.string.setup_connecting));
+        } else if (WebViewUpdate.needed(this) && officinaOn) {   // 0.3.6: in officina niente aggiornamenti
+            noteItem(g, L.s(R.string.engine_update), L.s(R.string.officina_engine_wait));
         } else if (WebViewUpdate.needed(this)) {
             buttonItem(g, L.s(R.string.engine_update), L.s(R.string.engine_update_sub), L.s(R.string.setup_go), false,
                     this::updateEngineNow);
@@ -2739,15 +2933,27 @@ public class BrowserActivity extends Activity {
 
     private void fillLook() {
         LinearLayout g = group(L.s(R.string.theme));
+        if (Theme.FONTE_LAUNCHER.equals(t.fonte)) {
+            // 0.3.6: decide MG4 Launcher. La scelta del browser resta salvata e torna a valere senza il launcher
+            noteItem(g, L.s(R.string.theme_launcher), null);
+        } else {
+            fillThemeChoice(g);
+        }
+        fillLanguage();
+    }
+
+    private void fillThemeChoice(LinearLayout g) {
         String[] themeKeys = {Theme.AUTO, Theme.DAY, Theme.NIGHT};
         String[] themeNames = {L.s(R.string.theme_auto), L.s(R.string.theme_day), L.s(R.string.theme_night)};
         int ts = Math.max(0, java.util.Arrays.asList(themeKeys).indexOf(prefs.getString("theme", Theme.AUTO)));
         choiceItem(g, L.s(R.string.theme), null, themeNames, ts, 3, k -> {
             prefs.edit().putString("theme", themeKeys[k]).apply();
-            t = Theme.resolve(this, prefs);
-            build();   // riapre le impostazioni sulla stessa sezione
-            for (Tab x : tabs) applyDark(x);
+            applyTheme("scelta nelle impostazioni");
+            refreshSettings();   // anche se il colore non cambia, il bottone scelto si
         });
+    }
+
+    private void fillLanguage() {
         LinearLayout l = group(L.s(R.string.language));
         String lang = prefs.getString("lang", L.AUTO);
         String[] langNames = new String[L.CODES.length + 1];
@@ -2966,43 +3172,66 @@ public class BrowserActivity extends Activity {
     /** Nome del meta-data con l'icona chiara dell'app (regola comune del 14/12 e del 19/12). */
     static final String DAY_ICON_META = "mg4.icona_giorno";
 
-    // ---------------------------------------------------------------- 0.3.5: modalità officina
+    // ---------------------------------------------------------------- 0.3.6: modalità officina comune
 
-    /** Sistema → Modalità officina: 1 / 3 / 7 giorni e Attiva, oppure Termina; nota se c'e' quella comune dello Store. */
+    /**
+     * Sistema → «Modalità officina (tutte le app MG4)», uguale in tutte le app. Spenta: spiegazione, 1 / 3 / 7 giorni e
+     * «Attiva» (con conferma). Attiva: «Attiva fino al <giorno> alle <ora>» e «Termina». Se il browser non puo' scrivere
+     * la chiave comune: solo lo stato e «Apri MG4 Store», mai un errore in rosso.
+     */
     private void fillOfficina() {
         LinearLayout og = group(L.s(R.string.officina_title));
-        long now = System.currentTimeMillis(), mia = Officina.mia(this), com = Officina.comune(this);
-        if (mia > now) {
-            buttonItem(og, L.s(R.string.officina_title), L.f(R.string.officina_until_mine, Officina.data(mia)),
-                    L.s(R.string.officina_end), false, () -> {
-                        Officina.termina(this);
-                        onOfficinaChange();
-                        refreshSettings();
-                    });
-        } else {
-            String[] names = {L.s(R.string.days_1), L.s(R.string.days_3), L.s(R.string.days_7)};
-            int sel = 1;
-            for (int k = 0; k < OFFICINA_DAYS.length; k++) if (OFFICINA_DAYS[k] == officinaDays) sel = k;
-            choiceItem(og, L.s(R.string.officina_title), L.s(R.string.officina_sub), names, sel, 3, k -> {
-                officinaDays = OFFICINA_DAYS[k];
-                refreshSettings();
-            });
-            final String until = Officina.data(now + officinaDays * Officina.GIORNO);
-            buttonItem(og, L.s(R.string.officina_start), L.f(R.string.officina_start_sub, until), L.s(R.string.btn_activate), false,
-                    () -> confirm(L.f(R.string.officina_q, until), L.s(R.string.btn_activate), L.s(R.string.cancel), false, true, ok -> {
-                        if (ok) {
-                            Officina.avvia(this, officinaDays);
-                            onOfficinaChange();
-                        }
-                        refreshSettings();
-                    }));
+        long f = Officina.fine(this);
+        boolean scrive = Officina.puoScrivere(this);
+        String stato = f > 0 ? L.f(R.string.officina_until, Officina.giorno(f), Officina.ora(f)) : L.s(R.string.officina_off);
+        if (!scrive) {
+            buttonItem(og, L.s(R.string.officina_title), stato, L.s(R.string.officina_open_store), false, this::openStore);
+            return;
         }
-        if (com > now) noteItem(og, L.s(R.string.officina_store), L.f(R.string.officina_store_sub, Officina.data(com)));
+        if (f > 0) {
+            buttonItem(og, L.s(R.string.officina_title), stato, L.s(R.string.officina_end), false, () -> {
+                Officina.termina(this);
+                onOfficinaChange();
+            });
+            return;
+        }
+        String[] names = {L.s(R.string.days_1), L.s(R.string.days_3), L.s(R.string.days_7)};
+        int sel = 1;
+        for (int k = 0; k < OFFICINA_DAYS.length; k++) if (OFFICINA_DAYS[k] == officinaDays) sel = k;
+        choiceItem(og, L.s(R.string.officina_title), L.s(R.string.officina_sub), names, sel, 3, k -> {
+            officinaDays = OFFICINA_DAYS[k];
+            refreshSettings();
+        });
+        long anteprima = System.currentTimeMillis() + officinaDays * Officina.GIORNO;
+        buttonItem(og, L.f(R.string.officina_preview, Officina.giorno(anteprima), Officina.ora(anteprima)), null,
+                L.s(R.string.btn_activate), false, () -> {
+            final int giorni = officinaDays;
+            long end = System.currentTimeMillis() + giorni * Officina.GIORNO;
+            confirm(L.f(R.string.officina_q, Officina.giorno(end), Officina.ora(end)), L.s(R.string.btn_activate),
+                    L.s(R.string.cancel), false, true, ok -> {
+                        if (ok && !Officina.avvia(this, giorni)) toast(L.s(R.string.officina_open_store_hint));
+                        onOfficinaChange();
+                    });
+        });
     }
 
-    /** Riga verifica.officina all'avvio. */
+    /** «Apri MG4 Store» quando il browser non puo' scrivere la chiave comune. */
+    private void openStore() {
+        Intent i = getPackageManager().getLaunchIntentForPackage(Officina.STORE_PKG);
+        if (i == null) {
+            Diag.line("officina", "Apri MG4 Store: lo Store non è installato");
+            toast(L.s(R.string.not_available));
+            return;
+        }
+        try {
+            startActivity(i);
+        } catch (ActivityNotFoundException e) {
+            toast(L.s(R.string.not_available));
+        }
+    }
+
+    /** Riga verifica.officina all'avvio: chiave letta, permesso di scrivere, osservatore, stato, cosa fa il browser. */
     private void checkOfficina() {
-        long now = System.currentTimeMillis(), mia = Officina.mia(this), com = Officina.comune(this);
         String meta = "?";
         try {
             android.content.pm.ApplicationInfo ai = getPackageManager().getApplicationInfo(getPackageName(), PackageManager.GET_META_DATA);
@@ -3010,39 +3239,73 @@ public class BrowserActivity extends Activity {
             meta = String.valueOf(v);
         } catch (Exception ignored) {
         }
+        String v = Officina.valore(this);
+        boolean scrive = Officina.puoScrivere(this);
         boolean ok = "1".equals(meta) && officinaObs != null;
-        Diag.line("verifica.officina", (ok ? "✓ " : "✗ ") + "officina " + Officina.chi(now, mia, com)
-                + " · sua " + (mia > now ? "fino al " + Officina.data(mia) : "spenta")
-                + " · comune (Store) " + (com > now ? "fino al " + Officina.data(com) : "spenta")
-                + " · cambi della chiave comune " + (officinaObs != null ? "seguiti" : "NON seguiti")
+        Diag.line("verifica.officina", (ok ? "✓ " : "✗ ") + "chiave mg4_officina_fino letta (" + (v == null ? "assente" : v.isEmpty() ? "vuota" : v) + ")"
+                + " · permesso di scrivere " + (scrive ? "sì" : "no (voce con «Apri MG4 Store»)")
+                + " · osservatore " + (officinaObs != null ? "registrato" : "NON registrato")
+                + " · stato " + Officina.stato(System.currentTimeMillis(), v, Officina.da(this))
                 + " · meta-data mg4.officina_comune=" + meta
-                + " · nessuna lettura prima dello sblocco (il browser non parte all'accensione)");
+                + " · in officina il browser: niente aggiornamenti del motore web, niente novità e popup, elenco anti-pubblicità e log automatici rimandati"
+                + bootCheck());
+    }
+
+    /** Regola comune: niente letture della memoria CE prima dello sblocco. Il browser non ha codice che parte all'accensione. */
+    private String bootCheck() {
+        int n = -1;
+        try {
+            n = 0;
+            for (String a : new String[]{Intent.ACTION_BOOT_COMPLETED, "android.intent.action.LOCKED_BOOT_COMPLETED"}) {
+                Intent i = new Intent(a).setPackage(getPackageName());
+                n += getPackageManager().queryBroadcastReceivers(i, 0).size();
+            }
+        } catch (Exception ignored) {
+        }
+        boolean dba = !isDirectBootAwareSafe();
+        return " · avvio: " + (n == 0 ? "nessun ricevitore all'accensione" : n + " ricevitori all'accensione (!)")
+                + (dba ? ", non directBootAware" : ", directBootAware (!)");
+    }
+
+    private boolean isDirectBootAwareSafe() {
+        try {
+            Object r = android.content.pm.ApplicationInfo.class.getMethod("isDirectBootAware").invoke(getApplicationInfo());
+            return Boolean.TRUE.equals(r);
+        } catch (Throwable e) {
+            return false;
+        }
     }
 
     private final Runnable officinaTick = this::onOfficinaChange;
 
-    /** Ricontrolla alla scadenza (o almeno ogni 6 ore) mentre il browser e' aperto. */
+    /** «Allarme» alla scadenza (o almeno ogni 6 ore) mentre il browser e' aperto; da chiuso si ricontrolla al ritorno. */
     private void scheduleOfficinaEnd() {
         main.removeCallbacks(officinaTick);
         long f = Officina.fine(this);
         if (f > 0) main.postDelayed(officinaTick, Math.max(1000, Math.min(f - System.currentTimeMillis() + 1000, 6 * 3600_000L)));
     }
 
-    /** L'officina e' cambiata (scelta dell'utente, chiave dello Store, scadenza): alla fine riparte quello che aspettava. */
+    /** L'officina e' cambiata (da questa o da un'altra app MG4, o e' scaduta): alla fine riparte quello che aspettava. */
     private void onOfficinaChange() {
         boolean on = Officina.attiva(this);
         scheduleOfficinaEnd();
+        Officina.registraStato(this);
         if (on != officinaOn) {
             officinaOn = on;
             if (on) {
-                Diag.line("officina", "attiva (" + Officina.chi(this) + ") fino al " + Officina.data(Officina.fine(this))
-                        + " · sospesi: download da solo del motore web, elenco anti-pubblicità, novità, invio automatico dei log");
+                Diag.line("officina", "attiva fino al " + Officina.data(Officina.fine(this))
+                        + " · sospesi: aggiornamenti del motore web, novità e popup, elenco anti-pubblicità, invio automatico dei log");
+                if (dataDialog != null) {   // domanda per i dati aperta: in officina niente popup non chiesti
+                    Dialog d = dataDialog;
+                    dataDialog = null;
+                    closeConfirmQuietly(d);
+                }
             } else {
                 Diag.line("officina", "finita · riprendono aggiornamenti automatici, novità e invio dei log");
                 AdBlock.start(this);
                 LogSend.flushLater(this);
-                if (webReady && netType == Rete.WIFI && WebViewUpdate.needed(this) && !WebViewUpdate.running())
-                    beginUpdate(false, "fine officina");
+                if (((webReady && netType == Rete.WIFI) || setupVisible()) && WebViewUpdate.needed(this) && !WebViewUpdate.running())
+                    beginUpdate(false, "fine officina");   // con i dati, sulla schermata del motore, chiede prima
                 main.postDelayed(() -> maybeNovita("fine officina"), 1500);
             }
         }
@@ -3051,10 +3314,13 @@ public class BrowserActivity extends Activity {
 
     // ---------------------------------------------------------------- 0.3.5: finestra delle novità
 
-    /** Novità della 0.3.5 (2-5 voci brevi, regola comune del 20/12). */
-    private static final int[] NOVITA = {R.string.novita_035_1, R.string.novita_035_2, R.string.novita_035_3};
+    /** Novità della 0.3.6 (voci brevi, regola comune del 20/12). */
+    private static final int[] NOVITA = {R.string.novita_036_1, R.string.novita_036_2};
     private FrameLayout novitaView;
     private String novitaWhy;
+    /** Ultima finestra delle novità mostrata: si ridisegna col tema nuovo se cambia mentre e' aperta. */
+    private String novitaVersion;
+    private String[] novitaItems;
 
     /** Mostra le novità una volta per versione dopo un aggiornamento; altrimenti scrive perché no (una volta per motivo). */
     private void maybeNovita(String when) {
@@ -3093,6 +3359,8 @@ public class BrowserActivity extends Activity {
      * punti tondi da 8, testo 20 con interlinea 1,1 e 12 tra le voci (l'elenco lungo scorre), un solo tasto OK alto 60.
      */
     private void showNovita(String version, String[] items) {
+        novitaVersion = version;
+        novitaItems = items;
         FrameLayout dim = new FrameLayout(this);
         dim.setBackgroundColor(t.day ? 0x66000000 : 0xB3000000);
         dim.setClickable(true);

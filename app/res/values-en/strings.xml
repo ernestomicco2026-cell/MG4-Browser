@@ -170,20 +170,21 @@
     <string name="drive_banner" formatted="false">Driving: keep your attention on the road</string>
     <string name="btn_activate" formatted="false">Activate</string>
     <string name="ok" formatted="false">OK</string>
-    <string name="officina_title" formatted="false">Service mode</string>
-    <string name="officina_sub" formatted="false">For a few days: no automatic downloads, no what\'s new window and no automatic log sending. When it ends, everything goes back to normal.</string>
-    <string name="officina_until_mine" formatted="true">On until %1$s</string>
     <string name="officina_end" formatted="false">End</string>
-    <string name="officina_start" formatted="false">Turn on service mode</string>
-    <string name="officina_start_sub" formatted="true">Until %1$s, then it ends by itself.</string>
-    <string name="officina_q" formatted="true">Turn on service mode? Until %1$s the browser will not download anything by itself or show what\'s new. When it ends, everything goes back to normal.</string>
-    <string name="officina_store" formatted="false">MG4 Store service mode</string>
-    <string name="officina_store_sub" formatted="true">Turned on from the Store until %1$s: it also applies to the browser and is ended from the Store.</string>
     <string name="days_1" formatted="false">1 day</string>
     <string name="days_3" formatted="false">3 days</string>
     <string name="days_7" formatted="false">7 days</string>
     <string name="novita_title" formatted="true">What\'s new in version %1$s</string>
-    <string name="novita_035_1" formatted="false">New «Use the browser while driving» option in Video and screen: off by default, with a notice at the top when on. Videos still stop while driving.</string>
-    <string name="novita_035_2" formatted="false">Service mode in System: no automatic downloads for 1, 3 or 7 days. The browser also follows the one from MG4 Store.</string>
-    <string name="novita_035_3" formatted="false">After each update this window sums up what\'s new.</string>
+    <string name="officina_title" formatted="false">Service mode (all MG4 apps)</string>
+    <string name="officina_sub" formatted="false">Brings back the original MG apps and stops updates and notices in all MG4 apps.</string>
+    <string name="officina_until" formatted="true">On until %1$s at %2$s</string>
+    <string name="officina_preview" formatted="true">Until %1$s at %2$s</string>
+    <string name="officina_off" formatted="false">Off</string>
+    <string name="officina_q" formatted="true">Turn on service mode for all MG4 apps until %1$s at %2$s?\n\n• The original MG apps come back.\n• No updates, no what\'s new windows or notices.\n• When it ends, or with «End», everything goes back to how it was.</string>
+    <string name="officina_open_store" formatted="false">Open MG4 Store</string>
+    <string name="officina_open_store_hint" formatted="false">It can\'t be changed from here: use MG4 Store.</string>
+    <string name="officina_engine_wait" formatted="false">Service mode is on: the web engine will update when it ends.</string>
+    <string name="theme_launcher" formatted="false">The theme follows MG4 Launcher</string>
+    <string name="novita_036_1" formatted="false">Service mode shared by all MG4 apps, in System: it can be turned on and off from any MG4 app.</string>
+    <string name="novita_036_2" formatted="false">With MG4 Launcher, the browser switches between day and night together with the launcher.</string>
 </resources>

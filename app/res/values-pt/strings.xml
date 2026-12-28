@@ -170,20 +170,21 @@
     <string name="drive_banner" formatted="false">Em andamento: atenção à condução</string>
     <string name="btn_activate" formatted="false">Ativar</string>
     <string name="ok" formatted="false">OK</string>
-    <string name="officina_title" formatted="false">Modo oficina</string>
-    <string name="officina_sub" formatted="false">Durante alguns dias: sem transferências automáticas, sem novidades e sem envio automático de registos. No fim, tudo volta ao normal.</string>
-    <string name="officina_until_mine" formatted="true">Ativo até %1$s</string>
     <string name="officina_end" formatted="false">Terminar</string>
-    <string name="officina_start" formatted="false">Ativar o modo oficina</string>
-    <string name="officina_start_sub" formatted="true">Até %1$s; depois termina sozinho.</string>
-    <string name="officina_q" formatted="true">Ativar o modo oficina? Até %1$s o navegador não vai transferir nada sozinho nem mostrar novidades. No fim, tudo volta ao normal.</string>
-    <string name="officina_store" formatted="false">Modo oficina do MG4 Store</string>
-    <string name="officina_store_sub" formatted="true">Ativado na Store até %1$s: também vale para o navegador e termina-se na Store.</string>
     <string name="days_1" formatted="false">1 dia</string>
     <string name="days_3" formatted="false">3 dias</string>
     <string name="days_7" formatted="false">7 dias</string>
     <string name="novita_title" formatted="true">Novidades da versão %1$s</string>
-    <string name="novita_035_1" formatted="false">Nova opção «Usar o navegador em andamento» em Vídeo e ecrã: desligada por omissão, com um aviso no topo quando ligada. Os vídeos em andamento continuam parados.</string>
-    <string name="novita_035_2" formatted="false">Modo oficina em Sistema: sem transferências automáticas durante 1, 3 ou 7 dias. O navegador também segue o do MG4 Store.</string>
-    <string name="novita_035_3" formatted="false">Depois de cada atualização, esta janela resume as novidades.</string>
+    <string name="officina_title" formatted="false">Modo oficina (todas as apps MG4)</string>
+    <string name="officina_sub" formatted="false">Repõe as apps originais da MG e para as atualizações e os avisos de todas as apps MG4.</string>
+    <string name="officina_until" formatted="true">Ativo até %1$s às %2$s</string>
+    <string name="officina_preview" formatted="true">Até %1$s às %2$s</string>
+    <string name="officina_off" formatted="false">Desligado</string>
+    <string name="officina_q" formatted="true">Ativar o modo oficina em todas as apps MG4 até %1$s às %2$s?\n\n• Voltam as apps originais da MG.\n• Sem atualizações, sem janelas de novidades nem avisos.\n• No fim, ou com «Terminar», tudo volta a ser como era.</string>
+    <string name="officina_open_store" formatted="false">Abrir a MG4 Store</string>
+    <string name="officina_open_store_hint" formatted="false">Não é possível alterar aqui: usa a MG4 Store.</string>
+    <string name="officina_engine_wait" formatted="false">Modo oficina ativo: o motor web atualiza quando terminar.</string>
+    <string name="theme_launcher" formatted="false">O tema segue o MG4 Launcher</string>
+    <string name="novita_036_1" formatted="false">Modo oficina comum a todas as apps MG4, em Sistema: liga-se e desliga-se em qualquer app MG4.</string>
+    <string name="novita_036_2" formatted="false">Com o MG4 Launcher, o navegador muda entre dia e noite junto com o launcher.</string>
 </resources>

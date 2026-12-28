@@ -170,20 +170,21 @@
     <string name="drive_banner" formatted="false">Während der Fahrt: auf den Verkehr achten</string>
     <string name="btn_activate" formatted="false">Aktivieren</string>
     <string name="ok" formatted="false">OK</string>
-    <string name="officina_title" formatted="false">Werkstattmodus</string>
-    <string name="officina_sub" formatted="false">Für einige Tage keine automatischen Downloads, keine Neuigkeiten und kein automatisches Senden der Protokolle. Danach ist alles wieder wie vorher.</string>
-    <string name="officina_until_mine" formatted="true">Aktiv bis %1$s</string>
     <string name="officina_end" formatted="false">Beenden</string>
-    <string name="officina_start" formatted="false">Werkstattmodus aktivieren</string>
-    <string name="officina_start_sub" formatted="true">Bis %1$s, danach endet er von selbst.</string>
-    <string name="officina_q" formatted="true">Werkstattmodus aktivieren? Bis %1$s lädt der Browser nichts von selbst herunter und zeigt keine Neuigkeiten. Danach ist alles wieder wie vorher.</string>
-    <string name="officina_store" formatted="false">Werkstattmodus von MG4 Store</string>
-    <string name="officina_store_sub" formatted="true">Im Store aktiviert bis %1$s: gilt auch für den Browser und wird im Store beendet.</string>
     <string name="days_1" formatted="false">1 Tag</string>
     <string name="days_3" formatted="false">3 Tage</string>
     <string name="days_7" formatted="false">7 Tage</string>
     <string name="novita_title" formatted="true">Neu in Version %1$s</string>
-    <string name="novita_035_1" formatted="false">Neue Option «Browser während der Fahrt nutzen» unter Video und Bildschirm: standardmäßig aus, mit Hinweis oben, wenn eingeschaltet. Videos stoppen während der Fahrt weiterhin.</string>
-    <string name="novita_035_2" formatted="false">Werkstattmodus unter System: 1, 3 oder 7 Tage keine automatischen Downloads. Der Browser folgt auch dem von MG4 Store.</string>
-    <string name="novita_035_3" formatted="false">Nach jedem Update fasst dieses Fenster die Neuigkeiten zusammen.</string>
+    <string name="officina_title" formatted="false">Werkstattmodus (alle MG4-Apps)</string>
+    <string name="officina_sub" formatted="false">Stellt die originalen MG-Apps wieder her und stoppt Updates und Hinweise aller MG4-Apps.</string>
+    <string name="officina_until" formatted="true">Aktiv bis %1$s um %2$s</string>
+    <string name="officina_preview" formatted="true">Bis %1$s um %2$s</string>
+    <string name="officina_off" formatted="false">Aus</string>
+    <string name="officina_q" formatted="true">Werkstattmodus für alle MG4-Apps bis %1$s um %2$s aktivieren?\n\n• Die originalen MG-Apps kommen zurück.\n• Keine Updates, keine Neuigkeiten-Fenster und keine Hinweise.\n• Danach, oder mit «Beenden», ist alles wieder wie vorher.</string>
+    <string name="officina_open_store" formatted="false">MG4 Store öffnen</string>
+    <string name="officina_open_store_hint" formatted="false">Hier nicht änderbar: nutze MG4 Store.</string>
+    <string name="officina_engine_wait" formatted="false">Werkstattmodus aktiv: Die Web-Engine wird danach aktualisiert.</string>
+    <string name="theme_launcher" formatted="false">Das Design folgt MG4 Launcher</string>
+    <string name="novita_036_1" formatted="false">Gemeinsamer Werkstattmodus aller MG4-Apps unter System: in jeder MG4-App ein- und ausschaltbar.</string>
+    <string name="novita_036_2" formatted="false">Mit MG4 Launcher wechselt der Browser zusammen mit dem Launcher zwischen Tag und Nacht.</string>
 </resources>

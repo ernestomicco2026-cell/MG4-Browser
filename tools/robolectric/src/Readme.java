@@ -98,7 +98,8 @@ public class Readme {
                 L.s(R.string.cancel), false, true, answer);
         fotoDialog(a, d, "conferma-marcia-" + v + "-" + tema);
         d.dismiss();
-        // 8. Sistema: modalità officina
+        // 8. Sistema: modalità officina comune (spenta, il browser la può accendere per tutte le app MG4)
+        ((org.robolectric.shadows.ShadowApplication) org.robolectric.shadow.api.Shadow.extract(RuntimeEnvironment.getApplication())).grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS);
         call(a, "openSettings", 5);
         android.widget.ScrollView sc = (android.widget.ScrollView) get(a, "settingsScroll");
         disegna(a);
@@ -109,9 +110,19 @@ public class Readme {
         foto(a, "licenza-" + v + "-" + tema);
         call(a, "closeSettings");
         // 10. novità dopo l'aggiornamento
-        String[] voci = {L.s(R.string.novita_035_1), L.s(R.string.novita_035_2), L.s(R.string.novita_035_3)};
+        String[] voci = {L.s(R.string.novita_036_1), L.s(R.string.novita_036_2)};
         call(a, "showNovita", v, voci);
         foto(a, "novita-" + v + "-" + tema);
+        android.view.View nv = (android.view.View) get(a, "novitaView");
+        if (nv != null && nv.getParent() != null) ((android.view.ViewGroup) nv.getParent()).removeView(nv);
+        set(a, "novitaView", null);
+        // 11. 0.3.6: Aspetto e lingua con MG4 Launcher che decide il tema
+        android.provider.Settings.Global.putString(c.getContentResolver(), "mg4_tema", day ? "giorno" : "notte");
+        call(a, "applyTheme", "prova");
+        call(a, "showSettings");
+        call(a, "openSettings", 4);
+        foto(a, "aspetto-" + v + "-" + tema);
+        android.provider.Settings.Global.putString(c.getContentResolver(), "mg4_tema", "");
     }
 
     /** Pagina d'esempio generica dentro la scheda (Robolectric non disegna le pagine web). */

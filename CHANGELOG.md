@@ -4,6 +4,13 @@
 
 ## Italiano
 
+#### 0.3.6
+- **Modalità officina comune** a tutte le app MG4, in Sistema: si accende e si spegne da qualunque app MG4. In officina
+  il browser non aggiorna il motore web e non mostra finestre. Al posto della vecchia officina del browser.
+- **Tema dal launcher**: con MG4 Launcher il browser passa da giorno a notte insieme al launcher; in Aspetto e lingua
+  c'è la riga «Il tema segue MG4 Launcher». Le pagine web non cambiano.
+- Il banner «In marcia» e il velo «Auto in movimento» restano visibili anche dopo un cambio di tema o di lingua.
+
 #### 0.3.5
 - Nuova voce **Usa il browser in marcia** in Video e schermo, spenta di serie: con un avviso da confermare, in marcia la
   pagina resta usabile con un banner in alto. I video in marcia restano fermi.
@@ -52,6 +59,13 @@
   voce, aggiornamento del motore web (WebView 66 → 138) al primo avvio.
 
 ## English
+
+#### 0.3.6
+- **Service mode shared by all MG4 apps**, in System: it can be turned on and off from any MG4 app. In service mode the
+  browser does not update the web engine and shows no windows. It replaces the browser's old service mode.
+- **Theme from the launcher**: with MG4 Launcher the browser switches between day and night together with the
+  launcher; Appearance and language shows «The theme follows MG4 Launcher». Web pages do not change.
+- The «Driving» banner and the «Car in motion» veil stay visible after a theme or language change.
 
 #### 0.3.5
 - New **Use the browser while driving** option in Video and screen, off by default: after a notice to confirm, while

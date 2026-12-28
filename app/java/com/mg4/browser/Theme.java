@@ -11,11 +11,18 @@ import java.util.Calendar;
 
 /**
  * Palette MG4 (Theme.java del launcher SWI68), senza colore d'accento.
- * Tema automatico: quello applicato dal launcher MG4 e scritto nel sistema
- * (SWI68/SWI133 UiModeManager, SWI69/SWI132 Settings.System SKIN_THEME_CONFIG); se manca, l'ora del giorno.
+ * <p>
+ * 0.3.6, regola tema dal launcher: se Settings.Global "mg4_tema" vale "giorno" o "notte" decide MG4 Launcher (la scelta
+ * dell'utente resta salvata ma non conta). Altrimenti vale la scelta del browser (Giorno / Notte) oppure, con
+ * Automatico, il tema del sistema come prima (SWI68/SWI133 UiModeManager, SWI69/SWI132 Settings.System
+ * SKIN_THEME_CONFIG; se manca, l'ora del giorno). Riguarda solo quello che disegna il browser: le pagine web non si
+ * toccano.
  */
 public final class Theme {
     public static final String AUTO = "auto", DAY = "day", NIGHT = "night";
+    /** Chiave scritta da MG4 Launcher a ogni cambio di tema: "giorno", "notte" o "" quando smette di decidere. */
+    public static final String KEY_LAUNCHER = "mg4_tema";
+    public static final String FONTE_LAUNCHER = "launcher", FONTE_SISTEMA = "sistema", FONTE_APP = "scelta dell'app";
 
     /** Sfondo dei video a schermo intero: il nero della palette notte (bg 0A0B0D), uguale con entrambi i temi. */
     public static final int VIDEO_BG = 0xFF0A0B0D;
@@ -23,10 +30,13 @@ public final class Theme {
     public static final int DANGER = 0xFFE5484D;
 
     public final boolean day;
+    /** Chi ha deciso: FONTE_LAUNCHER, FONTE_APP o FONTE_SISTEMA. */
+    public final String fonte;
     public final int bg, panel, chip, track, text, sub, glow, shadow, ok, onText, scrim, warm;
 
-    private Theme(boolean day) {
+    private Theme(boolean day, String fonte) {
         this.day = day;
+        this.fonte = fonte;
         if (day) {
             bg = 0xFFE6E8EB; panel = 0xFFFFFFFF; chip = 0xFFF1F3F5; track = 0xFFE1E4E8;
             text = 0xFF111318; sub = 0xFF555C66; glow = 0xFFC9D3E0; shadow = 0x1A000000; ok = 0xFF1E9E5A;
@@ -41,10 +51,48 @@ public final class Theme {
     }
 
     public static Theme resolve(Context c, SharedPreferences p) {
-        String mode = p.getString("theme", AUTO);
-        if (DAY.equals(mode)) return new Theme(true);
-        if (NIGHT.equals(mode)) return new Theme(false);
-        return new Theme(!autoNight(c));
+        String key = launcherKey(c), scelta = p.getString("theme", AUTO);
+        String f = fonte(key, scelta);
+        boolean sistemaNotte = FONTE_SISTEMA.equals(f) && autoNight(c);   // il sistema si legge solo se serve
+        return new Theme(giorno(key, scelta, sistemaNotte), f);
+    }
+
+    // ---------------------------------------------------------------- regole pure (prove senza Android)
+
+    /** TRUE = giorno, FALSE = notte, null = il launcher non decide (chiave vuota, assente o con un altro valore). */
+    static Boolean launcherDay(String v) {
+        if (v == null) return null;
+        String s = v.trim();
+        if ("giorno".equals(s)) return Boolean.TRUE;
+        if ("notte".equals(s)) return Boolean.FALSE;
+        return null;
+    }
+
+    /** Chi decide il tema: il launcher se c'e', poi la scelta del browser (Giorno/Notte), altrimenti il sistema. */
+    static String fonte(String key, String scelta) {
+        if (launcherDay(key) != null) return FONTE_LAUNCHER;
+        if (DAY.equals(scelta) || NIGHT.equals(scelta)) return FONTE_APP;
+        return FONTE_SISTEMA;
+    }
+
+    /** true = giorno. sistemaNotte conta solo se decide il sistema. */
+    static boolean giorno(String key, String scelta, boolean sistemaNotte) {
+        Boolean l = launcherDay(key);
+        if (l != null) return l;
+        if (DAY.equals(scelta)) return true;
+        if (NIGHT.equals(scelta)) return false;
+        return !sistemaNotte;
+    }
+
+    // ---------------------------------------------------------------- letture dall'auto
+
+    /** Valore di Settings.Global mg4_tema (leggibile anche prima dello sblocco), null se non c'e'. */
+    static String launcherKey(Context c) {
+        try {
+            return Settings.Global.getString(c.getContentResolver(), KEY_LAUNCHER);
+        } catch (Throwable e) {
+            return null;
+        }
     }
 
     /** true = notte secondo il launcher; se il sistema non lo dice, dalle 19 alle 7. */

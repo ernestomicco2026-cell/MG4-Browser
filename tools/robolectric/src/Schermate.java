@@ -94,13 +94,55 @@ public class Schermate {
                 L.s(R.string.cancel), false, true, answer);
         fotoDialog(a, d, "conferma-marcia-" + tema);
         d.dismiss();
-        // Sistema con la modalità officina
+        // 0.3.6: Sistema con la modalità officina comune: spenta, conferma, attiva, senza permesso di scrivere
+        ((org.robolectric.shadows.ShadowApplication) org.robolectric.shadow.api.Shadow.extract(RuntimeEnvironment.getApplication())).grantPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS);
+        android.provider.Settings.Global.putString(c.getContentResolver(), "mg4_officina_fino", "");
+        call(a, "onOfficinaChange");
         call(a, "openSettings", 5);
-        android.widget.ScrollView sc = (android.widget.ScrollView) getField(a, "settingsScroll");
-        foto(a, "officina-tmp");   // primo giro di layout, poi in fondo dove c'e' l'officina
-        sc.scrollTo(0, Math.max(0, sc.getChildAt(0).getHeight() - sc.getHeight() - 150));
-        foto(a, "officina-" + tema);
+        officinaFoto(a, "officina-" + tema);
+        long end = System.currentTimeMillis() + 3 * 24 * 3600_000L;
+        android.app.Dialog dq = (android.app.Dialog) callRet(a, "confirm", L.f(R.string.officina_q, Officina.giorno(end), Officina.ora(end)),
+                L.s(R.string.btn_activate), L.s(R.string.cancel), false, true, answer);
+        fotoDialog(a, dq, "conferma-officina-" + tema);
+        dq.dismiss();
+        check(Officina.avvia(a, 3), "officina: «Attiva» scrive la chiave comune");
+        call(a, "onOfficinaChange");
+        check((Boolean) getField(a, "officinaOn"), "officina: dopo «Attiva» il browser è in officina");
+        officinaFoto(a, "officina-attiva-" + tema);
+        check(Officina.termina(a) && "0".equals(Officina.valore(a)), "officina: «Termina» scrive \"0\"");
+        call(a, "onOfficinaChange");
+        check(!(Boolean) getField(a, "officinaOn"), "officina: dopo «Termina» il browser non è più in officina");
+        ((org.robolectric.shadows.ShadowApplication) org.robolectric.shadow.api.Shadow.extract(RuntimeEnvironment.getApplication())).denyPermissions(android.Manifest.permission.WRITE_SECURE_SETTINGS);
+        call(a, "refreshSettings");
+        officinaFoto(a, "officina-senza-permesso-" + tema);
         call(a, "closeSettings");
+
+        // 0.3.6: tema dal launcher. Con la chiave la scelta del browser sparisce e c'e' una riga sola
+        android.provider.Settings.Global.putString(c.getContentResolver(), "mg4_tema", day ? "giorno" : "notte");
+        call(a, "applyTheme", "prova");
+        call(a, "openSettings", 4);
+        foto(a, "aspetto-launcher-" + tema);
+        check(c.getSharedPreferences("browser", Context.MODE_PRIVATE).getString("theme", "").equals(day ? "day" : "night"),
+                "tema: la scelta del browser resta salvata");
+        // cambio dal vivo con le impostazioni aperte e la voce in marcia accesa: niente riapertura, banner che resta
+        a.getSharedPreferences("browser", Context.MODE_PRIVATE).edit().putBoolean("drive_use", true).commit();
+        setField(a, "guardOn", true);
+        call(a, "applyGuard", false);
+        android.provider.Settings.Global.putString(c.getContentResolver(), "mg4_tema", day ? "notte" : "giorno");
+        setField(a, "themeKeyAt", android.os.SystemClock.elapsedRealtime());
+        call(a, "applyTheme", "chiave mg4_tema");
+        Theme tt = (Theme) getField(a, "t");
+        check(tt.day != day && Theme.FONTE_LAUNCHER.equals(tt.fonte), "tema: cambiato dal launcher (" + (tt.day ? "giorno" : "notte") + ")");
+        check((Boolean) callRet(a, "settingsOpen"), "tema: le impostazioni restano aperte");
+        call(a, "closeSettings");
+        check(((android.view.View) getField(a, "driveBanner")).getVisibility() == android.view.View.VISIBLE,
+                "marcia: banner di rischio visibile dopo il cambio di tema");
+        setField(a, "guardOn", false);
+        call(a, "applyGuard", false);
+        a.getSharedPreferences("browser", Context.MODE_PRIVATE).edit().putBoolean("drive_use", false).commit();
+        android.provider.Settings.Global.putString(c.getContentResolver(), "mg4_tema", "");
+        call(a, "applyTheme", "launcher assente");
+        check(((Theme) getField(a, "t")).day == day, "tema: senza launcher torna la scelta del browser");
         // banner in marcia con la voce accesa: pagina libera, banner in alto
         a.getSharedPreferences("browser", Context.MODE_PRIVATE).edit().putBoolean("drive_use", true).commit();
         call(a, "go", "about:blank");
@@ -109,16 +151,30 @@ public class Schermate {
         foto(a, "marcia-banner-" + tema);
         setField(a, "guardOn", false);
         call(a, "applyGuard", false);
-        // finestra delle novità: elenco della 0.3.5 e uno lungo che scorre
-        String[] corte = {L.s(R.string.novita_035_1), L.s(R.string.novita_035_2), L.s(R.string.novita_035_3)};
-        call(a, "showNovita", "0.3.5", corte);
+        // finestra delle novità: elenco della versione e uno lungo che scorre
+        String[] corte = {L.s(R.string.novita_036_1), L.s(R.string.novita_036_2)};
+        call(a, "showNovita", BuildInfo.VERSION, corte);
         foto(a, "novita-" + tema);
         removeNovita(a);
         String[] lunghe = new String[9];
-        for (int k = 0; k < lunghe.length; k++) lunghe[k] = corte[k % 3];
-        call(a, "showNovita", "0.3.5", lunghe);
+        for (int k = 0; k < lunghe.length; k++) lunghe[k] = corte[k % corte.length];
+        call(a, "showNovita", BuildInfo.VERSION, lunghe);
         foto(a, "novita-lunga-" + tema);
         removeNovita(a);
+    }
+
+    /** In fondo a Sistema, dove c'e' l'officina. */
+    private static void officinaFoto(BrowserActivity a, String name) throws Exception {
+        android.widget.ScrollView sc = (android.widget.ScrollView) getField(a, "settingsScroll");
+        foto(a, "officina-tmp");   // primo giro di layout
+        sc = (android.widget.ScrollView) getField(a, "settingsScroll");
+        sc.scrollTo(0, Math.max(0, sc.getChildAt(0).getHeight() - sc.getHeight() - 150));
+        foto(a, name);
+    }
+
+    private static void check(boolean ok, String what) {
+        System.out.println("  " + (ok ? "✓ " : "✗ ") + what);
+        if (!ok) throw new AssertionError(what);
     }
 
     private static void setStatic(Class<?> c, String name, Object v) throws Exception {
